@@ -1,0 +1,73 @@
+import { Component, lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from 'react';
+import { brand } from './config/brand';
+import { useCafe } from './state/useCafe';
+import { listenToKeyboard } from './systems/input';
+import { useCafeAudio } from './audio/useCafeAudio';
+import { Welcome } from './ui/Welcome';
+import { Hud } from './ui/Hud';
+import { Panels } from './ui/Panels';
+
+/** Signs are painted onto canvases, so their fonts must be ready before the world is built. */
+const CafeCanvas = lazy(async () => {
+  await Promise.allSettled([document.fonts.load(`600 48px "${brand.fonts.display}"`), document.fonts.load(`500 48px "${brand.fonts.text}"`), document.fonts.load(`italic 500 48px "${brand.fonts.text}"`)]);
+  return import('./world/CafeCanvas');
+});
+
+const hasWebGL = () => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } };
+
+function Closed({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <main className="closed" role="alert">
+      <h1>{title}</h1><p>{children}</p>
+      <button className="door-button" onClick={() => location.reload()}>Reload the café</button>
+    </main>
+  );
+}
+
+class Boundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidCatch(e: unknown) { console.error('The café failed to load', e); }
+  render() {
+    return this.state.failed
+      ? <Closed title="The café could not open">Something stopped it from loading. Check your connection, then reload the page.</Closed>
+      : this.props.children;
+  }
+}
+
+function Cafe({ onLost }: { onLost: () => void }) {
+  const phase = useCafe((s) => s.phase);
+  useCafeAudio();
+  useEffect(() => { document.title = brand.name; }, []);
+  useEffect(() => {
+    if (phase !== 'leaving') return;
+    const t = setTimeout(() => useCafe.getState().setPhase('outside'), 750);
+    return () => clearTimeout(t);
+  }, [phase]);
+  useEffect(() => listenToKeyboard((code, e) => {
+    const s = useCafe.getState();
+    if (s.phase !== 'inside') return;
+    if (code === 'KeyM') s.setSound(!s.soundOn);
+    if (s.panel) return;
+    if (code === 'KeyE') { e.preventDefault(); s.interact(); }
+    if (code === 'KeyF') s.toggleGaze();
+    if (code === 'Escape' && s.gazing) s.toggleGaze();
+  }), []);
+  return (
+    <>
+      <div className="world"><Suspense fallback={null}><CafeCanvas onLost={onLost} /></Suspense></div>
+      <div className={`veil ${phase === 'loading' || phase === 'leaving' ? 'is-down' : ''}`} aria-hidden="true" />
+      {phase === 'inside' ? <Hud /> : phase !== 'leaving' && <Welcome />}
+      <Panels />
+    </>
+  );
+}
+
+export function App() {
+  const [lost, setLost] = useState(false);
+  const onLost = useCallback(() => setLost(true), []);
+  const [webgl] = useState(hasWebGL);
+  if (!webgl) return <Closed title="The café needs WebGL 2">Your browser cannot draw the room. Turn on hardware acceleration in its settings, or open this page in a current version of Chrome, Edge, Firefox or Safari.</Closed>;
+  if (lost) return <Closed title="The lights went out">Your graphics driver reset. Reloading brings the café back.</Closed>;
+  return <Boundary><Cafe onLost={onLost} /></Boundary>;
+}
