@@ -5,7 +5,7 @@
  */
 export type Collider =
   | { type: 'circle'; x: number; z: number; r: number; h: number }
-  | { type: 'box'; x: number; z: number; hw: number; hd: number; rot: number; h: number };
+  | { type: 'box'; x: number; z: number; hw: number; hd: number; rot: number; h: number; gate?: boolean };
 
 export interface Point { x: number; z: number }
 

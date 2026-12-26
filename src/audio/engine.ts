@@ -151,6 +151,12 @@ class CafeAudio {
   page() { if (this.live) this.puff(3200, 0.7, 0.22, 0.07, this.bus.room, 'bandpass', 0.07); }
   chair() { if (this.live) this.puff(330, 3, 0.2, 0.22, this.bus.room, 'bandpass', 0.03); }
   log() { if (!this.live) return; this.puff(170, 1.4, 0.2, 0.5, this.bus.room); for (let i = 0; i < 16; i++) window.setTimeout(() => { if (this.live) this.puff(1800 + Math.random() * 3000, 2, 0.03, 0.06 * Math.random() + 0.02, this.bus.room); }, 200 + Math.random() * 3400); }
+  clink() { if (this.live) [2350, 3820, 5100].forEach((f, i) => this.tone(f, 0.22 / (i + 1), 0.035 / (i + 1), this.bus.room)); }
+  tap(strength: number) { if (this.live) { this.puff(900, 2.4, 0.05, 0.3 * strength, this.bus.room, 'bandpass', 0.002); this.tone(420, 0.06, 0.05 * strength, this.bus.room); } }
+  sip() { if (this.live) this.puff(2600, 1.6, 0.35, 0.03, this.bus.room, 'bandpass', 0.12); }
+  crunch() { if (this.live) for (let i = 0; i < 6; i++) window.setTimeout(() => { if (this.live) this.puff(1500 + Math.random() * 1800, 1.5, 0.04, 0.07, this.bus.room); }, i * 55 + Math.random() * 30); }
+  /** The machine: a knock, then a long hiss. */
+  brew(seconds: number) { if (!this.live) return; this.puff(260, 2, 0.08, 0.35, this.bus.room); window.setTimeout(() => { if (this.live) this.puff(3400, 0.8, seconds * 0.75, 0.055, this.bus.room, 'bandpass', 0.3); }, 500); }
   purr() {
     if (!this.live) return;
     const c = this.ctx!, t = c.currentTime, o = c.createOscillator(), lfo = c.createOscillator(), depth = c.createGain(), g = c.createGain(), f = c.createBiquadFilter();

@@ -38,7 +38,7 @@ export const hangingSign = () => canvasTexture(512, 512, (c, w, h) => {
   c.font = text(54, 500, 'italic'); c.fillText('and shelter', w / 2, 428);
 });
 
-/** Chalk lettering that belongs to the room. Ordering arrives in a later milestone. */
+/** Chalk lettering that belongs to the room. The rows come from the real menu. */
 export const chalkboard = (title: string, rows: string[]) => canvasTexture(1024, 720, (c, w, h) => {
   c.fillStyle = '#26302a'; c.fillRect(0, 0, w, h);
   const r = seeded(rows.length * 7 + title.length);
@@ -91,3 +91,28 @@ export const paintingMoon = () => canvasTexture(512, 640, (c, w, h) => {
 });
 
 export type Sign = { tex: THREE.Texture; size: [number, number]; pos: [number, number, number]; rot: number; frame?: string };
+
+/** The back of every playing card: the house fanlight, doubled so it reads from both sides. */
+export const cardBack = () => canvasTexture(256, 256, (c, w, h) => {
+  c.fillStyle = '#5a2028'; c.fillRect(0, 0, w, h);
+  c.strokeStyle = gold; c.lineWidth = 5; c.strokeRect(16, 16, w - 32, h - 32);
+  fanlight(c, w / 2, 122, 74, [gold]);
+  c.save(); c.translate(w / 2, 134); c.rotate(Math.PI); fanlight(c, 0, 0, 74, [gold]); c.restore();
+});
+
+/** Eight little pictures from around the café, for the game of pairs. */
+export const cardFace = (picture: string) => canvasTexture(256, 256, (c, w, h) => {
+  c.fillStyle = '#f3e8cf'; c.fillRect(0, 0, w, h);
+  c.lineCap = c.lineJoin = 'round'; c.lineWidth = 9;
+  const path = (d: string, fill?: string, stroke?: string) => { const p = new Path2D(d); if (fill) { c.fillStyle = fill; c.fill(p); } if (stroke) { c.strokeStyle = stroke; c.stroke(p); } };
+  switch (picture) {
+    case 'cup': path('M176 116c44-8 44 54-6 52', undefined, '#74303a'); path('M66 104h116c0 60-18 86-58 86s-58-26-58-86z', '#74303a'); path('M52 204h146', undefined, '#74303a'); path('M104 82c-14-18 14-24 0-44M144 82c-14-18 14-24 0-44', undefined, '#c0913f'); break;
+    case 'cat': path('M70 70l30 26h56l30-26c14 50 10 116-58 122-68-6-72-72-58-122z', '#a8693a'); path('M96 134q10 10 20 0M140 134q10 10 20 0M128 152v10M112 168q16 10 32 0', undefined, '#3a2015'); break;
+    case 'umbrella': path('M36 130a92 92 0 0 1 184 0q-23-22-46 0-23-22-46 0-23-22-46 0-23-22-46 0z', '#3f472c'); path('M128 40v154q0 22-22 22t-22-20', undefined, '#6b4429'); break;
+    case 'moon': path('M160 46a84 84 0 1 0 38 134 70 70 0 0 1-38-134z', '#3a5270'); path('M186 82l6 16 16 4-14 10 2 18-12-12-16 6 8-16-10-14 16 2z', '#c0913f'); break;
+    case 'pear': path('M128 66c30 0 26 40 40 62 20 34 6 82-40 82s-60-48-40-82c14-22 10-62 40-62z', '#8c9a3a'); path('M128 66q0-20 14-32', undefined, '#6b4429'); path('M140 52c20-22 44-10 46-4-14 14-32 14-46 4z', '#4f6b35'); break;
+    case 'key': c.lineWidth = 17; path('M128 112v104M128 178h32M128 210h26', undefined, '#b08436'); c.beginPath(); c.arc(128, 76, 34, 0, 7); c.stroke(); break;
+    case 'leaf': path('M58 200C40 100 110 48 204 50c4 100-52 164-146 150z', '#4f7b45'); path('M54 212C90 150 130 112 170 86M104 152l-4-42M128 130l44 4', undefined, '#f3e8cf'); break;
+    default: path('M128 24v36', undefined, '#2b2927'); path('M112 60h32c36 14 56 46 60 80H52c4-34 24-66 60-80z', '#d58a34'); path('M104 156h48l22 62H82z', '#f2d38c');
+  }
+});

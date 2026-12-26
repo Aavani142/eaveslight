@@ -119,6 +119,9 @@ export class Batch {
   }
 
   lathe(mat: MatKey, color: string, pts: [number, number][], pos: Vec3 = [0, 0, 0], o: PartOptions = {}) {
+    // a solid listed from the top down would come out inside out
+    const first = pts[0], end = pts[pts.length - 1];
+    if (first[0] === 0 && end[0] === 0 && first[1] > end[1]) pts = [...pts].reverse();
     const g = new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), o.seg ?? 20);
     this.geo(mat, color, g, pos, { grain: 1, ...o });
   }

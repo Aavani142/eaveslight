@@ -1,7 +1,10 @@
 import { Component, lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from 'react';
 import { brand } from './config/brand';
 import { useCafe } from './state/useCafe';
+import { useGames } from './state/useGames';
+import { atSeat, useTable } from './state/useTable';
 import { listenToKeyboard } from './systems/input';
+import { blink } from './systems/view';
 import { useCafeAudio } from './audio/useCafeAudio';
 import { Welcome } from './ui/Welcome';
 import { Hud } from './ui/Hud';
@@ -10,7 +13,9 @@ import { Panels } from './ui/Panels';
 /** Signs are painted onto canvases, so their fonts must be ready before the world is built. */
 const CafeCanvas = lazy(async () => {
   await Promise.allSettled([document.fonts.load(`600 48px "${brand.fonts.display}"`), document.fonts.load(`500 48px "${brand.fonts.text}"`), document.fonts.load(`italic 500 48px "${brand.fonts.text}"`)]);
-  return import('./world/CafeCanvas');
+  const [world, cast] = await Promise.all([import('./world/CafeCanvas'), import('./character/useCast')]);
+  await cast.gatherCast();
+  return world;
 });
 
 const hasWebGL = () => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } };
@@ -49,6 +54,24 @@ function Cafe({ onLost }: { onLost: () => void }) {
     if (s.phase !== 'inside') return;
     if (code === 'KeyM') s.setSound(!s.soundOn);
     if (s.panel) return;
+    if (s.activity) {
+      const g = useGames.getState(), step = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] } as Record<string, [number, number]>)[code];
+      if (step) g.moveCursor(s.activity, ...step);
+      if ((code === 'Enter' || code === 'Space') && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); g.press(s.activity); }
+      if (code === 'Escape') s.setActivity(null);
+      return;
+    }
+    // stop the letter that opens the notebook from being written in it
+    if ((['KeyQ', 'KeyN', 'KeyG'].includes(code) && s.seatId) || code === 'KeyT') e.preventDefault();
+    if (code === 'KeyT') s.talk();
+    if (code === 'KeyV') s.toggleView();
+    if (s.seatId) {
+      if (code === 'KeyQ') s.openPanel('menu');
+      if (code === 'KeyN') s.openPanel('notes');
+      if (code === 'KeyG') s.openPanel('games');
+      const t = useTable.getState(), n = code === 'Digit1' ? 0 : code === 'Digit2' ? 1 : -1;
+      if (n >= 0) { const it = atSeat(t.items, s.seatId).filter((i) => i.left > 0)[n]; if (it) t.taste(it.key); }
+    }
     if (code === 'KeyE') { e.preventDefault(); s.interact(); }
     if (code === 'KeyF') s.toggleGaze();
     if (code === 'Escape' && s.gazing) s.toggleGaze();
@@ -56,6 +79,7 @@ function Cafe({ onLost }: { onLost: () => void }) {
   return (
     <>
       <div className="world"><Suspense fallback={null}><CafeCanvas onLost={onLost} /></Suspense></div>
+      <div className="blink" aria-hidden="true" ref={(el) => { blink.el = el; }} />
       <div className={`veil ${phase === 'loading' || phase === 'leaving' ? 'is-down' : ''}`} aria-hidden="true" />
       {phase === 'inside' ? <Hud /> : phase !== 'leaving' && <Welcome />}
       <Panels />

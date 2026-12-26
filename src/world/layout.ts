@@ -2,7 +2,7 @@ import { paint } from '../config/brand';
 import { dais, daisOpening } from './plan';
 import type { Piece } from './furniture/types';
 import { armchair, chair, sofa, stool, windowBench } from './furniture/seating';
-import { coffeeTable, communalTable, roundTable, studyDesk } from './furniture/tables';
+import { coffeeTable, communalTable, roundTable, sideTable, studyDesk } from './furniture/tables';
 import { counters } from './furniture/counter';
 import { balustrade, bookcase, floorLamp } from './furniture/library';
 import { logBasket, tiledStove } from './furniture/hearth';
@@ -25,7 +25,7 @@ export const layout: Placement[] = [
   // under the canal windows
   { id: 'bench', piece: windowBench(9.2, benchSeats.map((x) => x - benchCentreX)), x: benchCentreX, z: -5.68, zone: 'window', label: 'Sit in the window seat' },
   ...benchSeats.flatMap((x, i): Placement[] => [
-    { id: `window-table-${i}`, piece: roundTable(0.36, i === 1 ? 'book' : 'two'), x, z: -4.82, rot: i * 0.9 },
+    { id: `window-table-${i}`, piece: roundTable(0.36, 0, i === 1 ? '#e8d9b0' : '#e2b6a0'), x, z: -4.82 },
     { id: `window-chair-${i}`, piece: chair(paint.ochre), x, z: -4.05, rot: N, zone: 'window', label: 'Sit facing the canal' },
   ]),
 
@@ -37,13 +37,13 @@ export const layout: Placement[] = [
   ]),
 
   // small tables
-  { id: 'small-0', piece: roundTable(0.38, 'two'), x: -2, z: 2.15 },
+  { id: 'small-0', piece: roundTable(0.38, -Math.PI / 2), x: -2, z: 2.15 },
   { id: 'small-0-w', piece: chair(), x: -2.68, z: 2.15, rot: E, zone: 'small tables', label: 'Take this seat' },
   { id: 'small-0-e', piece: chair(), x: -1.32, z: 2.2, rot: W, zone: 'small tables', label: 'Take this seat' },
-  { id: 'small-1', piece: roundTable(0.38, 'one'), x: 2.5, z: 2.1, rot: 1 },
+  { id: 'small-1', piece: roundTable(0.38, 0.6, '#e8d9b0'), x: 2.5, z: 2.1 },
   { id: 'small-1-w', piece: chair(), x: 1.82, z: 2.1, rot: E, zone: 'small tables', label: 'Take this seat' },
   { id: 'small-1-n', piece: chair(), x: 2.9, z: 1.52, rot: -0.6, zone: 'small tables', label: 'Take this seat' },
-  { id: 'small-2', piece: roundTable(0.38, 'book'), x: 2.9, z: 4.85, rot: 2 },
+  { id: 'small-2', piece: roundTable(0.38, -Math.PI / 2, '#d8a25a'), x: 2.9, z: 4.85 },
   { id: 'small-2-w', piece: chair(), x: 2.22, z: 4.85, rot: E, zone: 'small tables', label: 'Take this seat' },
   { id: 'small-2-e', piece: chair(), x: 3.58, z: 4.8, rot: W, zone: 'small tables', label: 'Take this seat' },
 
@@ -53,6 +53,7 @@ export const layout: Placement[] = [
   { id: 'desk-chair-0', piece: chair(paint.burgundy), x: 6.08, z: -4.82, y: dais.h, rot: N, zone: 'study', label: 'Sit down to work' },
   { id: 'desk-chair-1', piece: chair(paint.burgundy), x: 7.42, z: -4.82, y: dais.h, rot: N, zone: 'study', label: 'Sit down to work' },
   { id: 'reading-chair', piece: armchair(paint.olive, paint.ochre), x: 5.98, z: 0.25, y: dais.h, rot: 2.3, zone: 'study', label: 'Sink into the reading chair' },
+  { id: 'side-table', piece: sideTable(), x: 6.66, z: -0.36, y: dais.h },
   { id: 'reading-lamp', piece: floorLamp(), x: 6.85, z: 0.68, y: dais.h },
   { id: 'rail-s', piece: balustrade(dais.x1 - dais.x0), x: (dais.x0 + dais.x1) / 2, z: dais.z1 - 0.06, y: dais.h },
   { id: 'rail-w0', piece: balustrade(daisOpening.z0 - dais.z0), x: dais.x0 + 0.05, z: (daisOpening.z0 + dais.z0) / 2, y: dais.h, rot: E },
@@ -80,7 +81,12 @@ export const layout: Placement[] = [
 export const spots = {
   bell: [-4.12, 1.09, 2.62],
   host: { x: -5.0, z: 3.1, rot: E },
-  barista: { x: -7.25, z: -2.55, rot: E },
+  barista: { x: -7.15, z: -2.55, rot: E },
+  /** where the barista works the machine, where finished orders wait, and where they are collected */
+  machine: { x: -7.02, z: -0.72 },
+  pass: [-6.3, 1.088, 1.0],
+  collect: { x: -7.15, z: 1.0 },
+  gate: { x: -4.2, z: 5.95 },
   recordCabinet: { x: 8.6, z: 5.05, rot: W },
   cat: [-1.6, 0.51, -5.62],
   spawn: { x: 0, z: 2.75, rot: N },

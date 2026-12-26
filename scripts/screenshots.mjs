@@ -21,7 +21,7 @@ for (const name of which) {
   await waitPhase(page, 'outside'); await page.waitForTimeout(1500);
   await save('00-the-lane-welcome-screen');
   await page.getByRole('button', { name: 'Enter the café' }).click();
-  await waitPhase(page, 'inside'); await page.waitForTimeout(1200);
+  await waitPhase(page, 'inside'); await page.evaluate(() => window.__cafe.store.setState({ firstPerson: false })); await page.waitForTimeout(1200);
 
   await page.addStyleTag({ content: '.hud{visibility:hidden}' });
   await place(1.0, 3.6, 2.7, 2.7, 0.2, 3);

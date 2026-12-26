@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "node scripts/test.mjs",
     "test:e2e": "vite build && node scripts/e2e.mjs",
-    "screenshots": "vite build && node scripts/screenshots.mjs"
+    "screenshots": "vite build && node scripts/screenshots.mjs",
+    "screenshots:behind": "vite build && node scripts/behind-the-scenes.mjs"
   },
   "dependencies": {
     "@fontsource/grenze": "^6.0.0",

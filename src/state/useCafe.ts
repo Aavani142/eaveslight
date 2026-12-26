@@ -5,9 +5,15 @@ import { seatById, world } from '../world/simulation';
 import { player, placeInside, placeOutside, PLAYER_RADIUS } from '../systems/player';
 import { findStandPoint } from '../systems/seating';
 import { clearInput } from '../systems/input';
+import { visitorById, type StaffId } from '../config/people';
+import { load, save } from './saved';
 
 export type Phase = 'loading' | 'outside' | 'entering' | 'inside' | 'leaving';
-export type Panel = 'reception' | 'books' | 'sound' | 'help' | null;
+export type Panel = 'reception' | 'books' | 'sound' | 'help' | 'menu' | 'notes' | 'games' | 'talk' | null;
+/** What the visitor is doing at their table. */
+export type Activity = 'draughts' | 'pairs' | null;
+/** How far along an order is. */
+export type Service = 'free' | 'coming' | 'asking' | 'making' | 'bringing';
 export type Channel = 'master' | 'room' | 'rain' | 'music';
 
 interface CafeState {
@@ -19,6 +25,18 @@ interface CafeState {
   near: string | null;
   seatId: string | null;
   gazing: boolean;
+  activity: Activity;
+  /** true looks through the visitor's eyes, false follows from behind */
+  firstPerson: boolean;
+  visitorId: string;
+  service: Service;
+  /** who is looking after the current order */
+  waiter: StaffId;
+  /** which member of staff is near enough to talk to, and who you are talking to */
+  close: StaffId | null;
+  talkingTo: StaffId | null;
+  /** the last thing a member of staff said */
+  said: { who: string; text: string; at: number } | null;
   soundOn: boolean;
   volume: Record<Channel, number>;
   musicOn: boolean;
@@ -35,7 +53,12 @@ interface CafeState {
   interact: () => void;
   standUp: () => void;
   toggleGaze: () => void;
+  toggleView: () => void;
+  setVisitor: (id: string) => void;
+  setActivity: (a: Activity) => void;
+  say: (who: string, text: string) => void;
   openPanel: (p: Panel) => void;
+  talk: () => void;
   setTime: (t: TimeOfDay) => void;
   setRaining: (r: boolean) => void;
   setSound: (on: boolean) => void;
@@ -52,6 +75,14 @@ export const useCafe = create<CafeState>((set, get) => ({
   near: null,
   seatId: null,
   gazing: false,
+  activity: null,
+  firstPerson: load('firstPerson', true),
+  visitorId: visitorById(load('visitor', '')).id,
+  service: 'free',
+  waiter: 'server',
+  close: null,
+  talkingTo: null,
+  said: null,
   soundOn: false,
   volume: { master: 0.8, room: 0.6, rain: 0.6, music: 0.5 },
   musicOn: false,
@@ -74,13 +105,13 @@ export const useCafe = create<CafeState>((set, get) => ({
   leave: () => {
     if (get().phase !== 'inside') return;
     clearInput();
-    set({ phase: 'leaving', panel: null, near: null, seatId: null, gazing: false });
+    set({ phase: 'leaving', panel: null, talkingTo: null, close: null, near: null, seatId: null, gazing: false, activity: null, said: null });
   },
   setNear: (near) => { if (near !== get().near) set({ near }); },
 
   interact: () => {
     const s = get();
-    if (s.phase !== 'inside' || s.panel) return;
+    if (s.phase !== 'inside' || s.panel || s.activity) return;
     if (s.seatId) { s.standUp(); return; }
     const it = s.near ? interactionById.get(s.near) : null;
     if (!it) return;
@@ -105,13 +136,18 @@ export const useCafe = create<CafeState>((set, get) => ({
   standUp: () => {
     if (!get().seatId || player.mode !== 'seated') return;
     player.mode = 'standing-up';
-    set({ seatId: null, gazing: false });
+    set({ seatId: null, gazing: false, activity: null });
   },
   toggleGaze: () => {
     const s = get();
     if (s.seatId && seatById.get(s.seatId)?.zone === 'window') set({ gazing: !s.gazing });
   },
-  openPanel: (panel) => { if (panel) clearInput(); set({ panel }); },
+  toggleView: () => { const firstPerson = !get().firstPerson; save('firstPerson', firstPerson); set({ firstPerson }); },
+  setVisitor: (visitorId) => { save('visitor', visitorId); set({ visitorId }); },
+  setActivity: (activity) => { if (activity && !get().seatId) return; clearInput(); set({ activity, panel: null, gazing: false }); },
+  say: (who, text) => set({ said: { who, text, at: performance.now() } }),
+  openPanel: (panel) => { if (panel) clearInput(); set({ panel, talkingTo: null }); },
+  talk: () => { const s = get(); if (!s.close || s.phase !== 'inside' || s.activity || s.gazing) return; clearInput(); set({ panel: 'talk', talkingTo: s.close, said: null }); },
   setTime: (time) => set({ time }),
   setRaining: (raining) => set({ raining }),
   setSound: (soundOn) => set({ soundOn }),

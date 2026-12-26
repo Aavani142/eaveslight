@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import * as THREE from 'three';
 import { chalkboard, fascia, hangingSign, paintingCanal, paintingMoon, paintingPears, type Sign } from './art';
 import { paint } from '../config/brand';
+import { menu } from '../config/menu';
 import { Batch } from './build/Batch';
 import { toGroup, useMaterials } from './MaterialsContext';
 import { dais } from './plan';
@@ -18,8 +19,8 @@ export function Signs() {
       { tex: fascia(), size: [4.4, 0.52], pos: [0, 3.17, 6.47], rot: 0, frame: paint.timber },
       { tex: board, size: [0.62, 0.62], pos: [2.05 + 0.026, 2.55, 7.18], rot: E },
       { tex: board, size: [0.62, 0.62], pos: [2.05 - 0.026, 2.55, 7.18], rot: W },
-      { tex: chalkboard('To drink', ['Long coffee, dark roast', 'Flat white', 'Cardamom latte', 'Smoked tea with honey', 'Hot milk and nutmeg']), size: [1.75, 1.2], pos: [-8.94, 2.95, -0.55], rot: E, frame: paint.walnut },
-      { tex: chalkboard('To eat', ['Butter croissant', 'Cherry tart', 'Iced cinnamon bun', 'Treacle loaf', 'Toast, any hour']), size: [1.75, 1.2], pos: [-8.94, 2.95, -2.65], rot: E, frame: paint.walnut },
+      { tex: chalkboard('To drink', menu.filter((d) => d.kind === 'drink').map((d) => d.name)), size: [1.75, 1.2], pos: [-8.94, 2.95, -0.55], rot: E, frame: paint.walnut },
+      { tex: chalkboard('To eat', menu.filter((d) => d.kind === 'food').map((d) => d.name)), size: [1.75, 1.2], pos: [-8.94, 2.95, -2.65], rot: E, frame: paint.walnut },
       { tex: paintingCanal(), size: [1.7, 1.06], pos: [8.94, dais.h + 3.45, -1.95], rot: W, frame: paint.brass },
       { tex: paintingPears(), size: [0.52, 0.65], pos: [8.94, 1.95, 4.45], rot: W, frame: paint.walnut },
       { tex: paintingMoon(), size: [0.52, 0.65], pos: [8.94, 1.95, 5.25], rot: W, frame: paint.walnut },

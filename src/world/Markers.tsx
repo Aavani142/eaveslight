@@ -36,7 +36,7 @@ export function Markers() {
     const show = s.phase === 'inside' && !s.seatId && !s.panel && player.mode === 'walking';
     const near = show ? interactions
       .map((i) => ({ i, d: Math.hypot(i.x - player.x, i.z - player.z) }))
-      .filter((q) => q.d < 2.6 || q.i.id === s.near)
+      .filter((q) => (s.firstPerson ? q.d > 0.3 && q.d < 3.2 : q.d < 2.6) || q.i.id === s.near)
       .sort((a, b) => a.d - b.d).slice(0, POOL).map((q) => q.i.id) : [];
     const S = slots.current;
     for (let k = 0; k < POOL; k++) if (S[k] && !near.includes(S[k])) { const u = mats[k].uniforms; u.uAlpha.value = THREE.MathUtils.damp(u.uAlpha.value, 0, 9, dt); if (u.uAlpha.value < 0.02) S[k] = ''; }

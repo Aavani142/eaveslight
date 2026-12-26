@@ -14,8 +14,7 @@ import { Grade } from './effects/Grade';
 import { Lighting } from './Lighting';
 import { Markers } from './Markers';
 import { Player, Staff } from '../character/Player';
-import { baristaLook, hostLook } from '../character/avatar';
-import { spots } from './layout';
+import { TableThings } from './TableThings';
 import { CameraRig } from '../systems/CameraRig';
 import { initialQuality, qualityLocked, tiers, type Quality } from '../systems/quality';
 import { useCafe } from '../state/useCafe';
@@ -112,8 +111,8 @@ export default memo(function CafeCanvas({ onLost }: { onLost: () => void }) {
         <LivingDetails />
         <Weather />
         <Player />
-        <Staff look={hostLook} at={spots.host} />
-        <Staff look={baristaLook} at={spots.barista} />
+        <Staff />
+        <TableThings />
         <Lighting quality={quality} />
       </MaterialsProvider>
       <CameraRig />

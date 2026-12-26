@@ -5,6 +5,8 @@ import { Batch } from './build/Batch';
 import { toGroup, useMaterials } from './MaterialsContext';
 import { cat, pendant } from './furniture/details';
 import { buildDoor } from './architecture';
+import { gate } from './furniture/counter';
+import { server } from '../systems/service';
 import { spots } from './layout';
 import { doorway, pendants, room } from './plan';
 import { paint } from '../config/brand';
@@ -20,6 +22,7 @@ export function LivingDetails() {
     return {
       door: make(2, buildDoor),
       cat: make(3, cat),
+      gate: make(8, gate),
       bell: make(4, (b) => {
         b.cyl('wood', paint.walnut, [0.055, 0.06, 0.018], [0, 0.009, 0], { seg: 24 });
         b.lathe('brass', paint.brass, [[0.05, 0.02], [0.048, 0.035], [0.034, 0.055], [0.012, 0.064], [0, 0.065]], [0, 0, 0], { seg: 28 });
@@ -37,7 +40,7 @@ export function LivingDetails() {
   }, [mats]);
 
   const doorRef = useRef<THREE.Group>(null), bellRef = useRef<THREE.Group>(null), catRef = useRef<THREE.Group>(null);
-  const armAngle = useRef(0), doorOpen = useRef(0);
+  const armAngle = useRef(0), doorOpen = useRef(0), gateOpen = useRef(0);
 
   useFrame(({ clock }, rawDt) => {
     const dt = Math.min(rawDt, 0.05), t = clock.elapsedTime, s = useCafe.getState();
@@ -48,6 +51,10 @@ export function LivingDetails() {
     const want = s.phase === 'entering' || s.phase === 'leaving' ? 1 : 0;
     doorOpen.current = THREE.MathUtils.damp(doorOpen.current, want, want ? 2.6 : 1.8, dt);
     if (doorRef.current) doorRef.current.rotation.y = doorOpen.current * 1.75;
+
+    const near = Math.hypot(server.x - spots.gate.x, server.z - 5.3) < 1.15;
+    gateOpen.current = THREE.MathUtils.damp(gateOpen.current, near ? 1 : 0, near ? 5 : 2.5, dt);
+    parts.gate.rotation.y = gateOpen.current * 1.5;
 
     const b = age(s.bellAt);
     if (bellRef.current) {
@@ -69,6 +76,7 @@ export function LivingDetails() {
   return (
     <group>
       <group ref={doorRef} position={[-doorway.w / 2 + 0.07, 0.03, room.z1 + 0.18]}><primitive object={parts.door} /></group>
+      <primitive object={parts.gate} position={[spots.gate.x, 0, spots.gate.z]} />
       <group ref={bellRef} position={[...spots.bell]}><primitive object={parts.bell} /><primitive object={parts.plunger} /></group>
       <group ref={catRef} position={[...spots.cat]} rotation-y={0.25}><primitive object={parts.cat} /></group>
       <group position={[rc.x, 0, rc.z]} rotation-y={rc.rot}>

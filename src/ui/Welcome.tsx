@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { brand } from '../config/brand';
+import { visitors } from '../config/people';
 import { useCafe } from '../state/useCafe';
 import { Fanlight } from './Fanlight';
 
 export function Welcome() {
-  const { phase, enter, touch, setSound, soundOn } = useCafe();
+  const { phase, enter, touch, setSound, soundOn, visitorId, setVisitor } = useCafe();
   const [wantSound, setWantSound] = useState(soundOn);
   const loading = phase === 'loading';
   return (
@@ -16,6 +17,15 @@ export function Welcome() {
           <p className="welcome-wait" role="status"><Fanlight busy />Lighting the lamps</p>
         ) : (
           <>
+            <fieldset className="who">
+              <legend>Come in as</legend>
+              {visitors.map((v) => (
+                <label key={v.id} title={v.label}>
+                  <input type="radio" name="who" checked={v.id === visitorId} onChange={() => setVisitor(v.id)} />
+                  <img src={`${import.meta.env.BASE_URL}people/${v.id}.webp`} alt="" width="72" height="72" /><span className="visually-hidden">{v.label}</span>
+                </label>
+              ))}
+            </fieldset>
             <div className="welcome-actions">
               <button className="door-button" autoFocus onClick={() => { setSound(wantSound); enter(); }}>Enter the café</button>
               <label className="switch">
@@ -26,8 +36,8 @@ export function Welcome() {
             </div>
             <p className="welcome-keys">
               {touch
-                ? 'Left thumb walks, right thumb looks. Pinch to zoom.'
-                : <><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows to walk. Drag to look, scroll to zoom, <kbd>E</kbd> to use things.</>}
+                ? 'Left thumb walks, right thumb looks.'
+                : <><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows to walk. Move the mouse to look, <kbd>E</kbd> to use things.</>}
             </p>
           </>
         )}

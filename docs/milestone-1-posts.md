@@ -15,9 +15,9 @@ The first milestone is the room itself:
 - A stove, a record player, a shelf of short original pieces, and a sleeping cat
 - Rain on the glass, steam off the coffee, and sound made entirely in code
 
-It runs in the browser with React, TypeScript and Three.js. There are no downloaded models or textures; every chair and lamp is built in code.
+It runs in the browser with React, TypeScript and Three.js. Every chair, lamp and coffee cup is built in code. The people are adapted from Microsoft's open Rocketbox avatars.
 
-There's nobody else in there yet. That's the next part, and the one I'm most curious about.
+For now the only company is the staff. Other visitors come next, and that's the part I'm most curious about.
 
 What would make you stay in a place like this?
 

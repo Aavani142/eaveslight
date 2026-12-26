@@ -4,13 +4,17 @@ import * as THREE from 'three';
 import { useCafe } from '../state/useCafe';
 import { world } from '../world/simulation';
 import { room, roofSlope } from '../world/plan';
-import { input, listenToPointer } from './input';
+import { input, listenToPointer, mouseLook, releaseMouse } from './input';
+import { places, onTable } from './places';
+import { hand } from '../world/hand';
+import { workers } from './staff';
+import type { StaffId } from '../config/people';
 import { player } from './player';
 import { solidAt } from './collision';
-import { angleDelta, dampAngle, ease, view } from './view';
+import { angleDelta, blink, dampAngle, ease, view } from './view';
 
 const outsidePos = new THREE.Vector3(1.9, 1.6, 15.6), outsideLook = new THREE.Vector3(-2.1, 2.15, 6);
-const desired = new THREE.Vector3(), target = new THREE.Vector3(), look = new THREE.Vector3(), probe = new THREE.Vector3();
+const desired = new THREE.Vector3(), target = new THREE.Vector3(), look = new THREE.Vector3(), probe = new THREE.Vector3(), eye = new THREE.Vector3(), ahead = new THREE.Vector3();
 
 /** Furthest clear distance from the target towards the camera. */
 function clearDistance(from: THREE.Vector3, to: THREE.Vector3) {
@@ -26,7 +30,7 @@ function clearDistance(from: THREE.Vector3, to: THREE.Vector3) {
 export function CameraRig() {
   const { camera, gl } = useThree();
   const cam = camera as THREE.PerspectiveCamera;
-  const s = useRef({ t: 0, dist: 3, seat: null as string | null, gaze: 0, gazeYaw: 0, gazePitch: 0, px: 0, py: 0, phase: '' });
+  const s = useRef({ t: 0, dist: 3, seat: null as string | null, gaze: 0, gazeYaw: 0, gazePitch: 0, px: 0, py: 0, phase: '', eyes: 0, blink: 0, talk: null as StaffId | null, lean: 0, service: 'free', person: true, bob: 0, board: { x: 0, y: 0, z: 0, rot: 0 } });
   useEffect(() => listenToPointer(gl.domElement), [gl]);
 
   useFrame(({ clock, pointer, size }, rawDt) => {
@@ -37,13 +41,19 @@ export function CameraRig() {
     input.look.dx = input.look.dy = input.zoom = 0;
     if (r.phase !== cafe.phase) { if (cafe.phase === 'entering') r.t = 0; if (cafe.phase === 'inside') r.dist = Math.min(view.dist, 2.7); r.phase = cafe.phase; }
 
+    const free = cafe.phase === 'inside' && cafe.firstPerson && !cafe.panel && !cafe.activity && !cafe.gazing;
+    mouseLook.allowed = free;
+    if (!free) releaseMouse();
+
     if (view.override) {
+      view.eyes = false;
       cam.position.set(...view.override.pos); cam.lookAt(...view.override.look);
       if (cam.fov !== (view.override.fov ?? 48)) { cam.fov = view.override.fov ?? 48; cam.updateProjectionMatrix(); }
       return;
     }
 
     if (cafe.phase !== 'inside') {
+      r.eyes = r.lean = r.blink = view.gaze = 0; view.eyes = false; if (blink.el) blink.el.style.opacity = '0';
       // on the lane: a slow drift that follows the pointer a little
       const t = clock.elapsedTime;
       r.px = THREE.MathUtils.damp(r.px, pointer.x, 1.5, dt); r.py = THREE.MathUtils.damp(r.py, pointer.y, 1.5, dt);
@@ -61,7 +71,8 @@ export function CameraRig() {
     } else {
       if (cafe.seatId !== r.seat) {
         r.seat = cafe.seatId;
-        if (player.seat && r.seat) {
+        if (player.seat && r.seat && cafe.firstPerson) { view.goal = player.seat.rot; view.pitch = 0.16; }
+        else if (player.seat && r.seat) {
           // settle on whichever side of the seat has the most room for the camera
           let best = -1;
           for (const off of [0.6, -0.6, 2.6, -2.6, Math.PI]) {
@@ -74,6 +85,21 @@ export function CameraRig() {
         } else view.goal = null;
         r.gazeYaw = r.gazePitch = 0;
       }
+      if (cafe.firstPerson !== r.person) { r.person = cafe.firstPerson; if (!cafe.firstPerson) view.pitch = 0.24; else if (player.seat) { view.goal = player.seat.rot; view.pitch = 0.16; } else view.pitch = 0.06; }
+      // turn to whoever you are talking to, and back when you are done
+      if (cafe.talkingTo !== r.talk) {
+        r.talk = cafe.talkingTo;
+        if (r.talk) { const w = workers[r.talk]; view.goal = Math.atan2(w.x - player.x, w.z - player.z) + (cafe.firstPerson ? 0 : 0.45); view.pitch = cafe.firstPerson ? 0.02 - player.sit * 0.12 : 0.16; }
+        else if (player.seat && cafe.seatId && cafe.firstPerson) { view.goal = player.seat.rot; view.pitch = 0.16; }
+      }
+      // look up when staff speak to you, and back once she has gone
+      if (cafe.service !== r.service) {
+        const before = r.service; r.service = cafe.service;
+        if (cafe.firstPerson && player.seat && cafe.seatId && !cafe.activity) {
+          if (cafe.service === 'asking') { view.goal = Math.atan2(workers[cafe.waiter].x - player.x, workers[cafe.waiter].z - player.z); view.pitch = -0.08; }
+          else if (before === 'asking' || (before === 'bringing' && cafe.service === 'free')) { view.goal = player.seat.rot; view.pitch = cafe.service === 'free' ? 0.42 : 0.16; }
+        }
+      }
       r.gaze = cafe.gazing ? Math.min(1, r.gaze + dt / 1.3) : Math.max(0, r.gaze - dt / 0.9);
 
       if (cafe.gazing) {
@@ -82,11 +108,11 @@ export function CameraRig() {
       } else {
         if (dx || dy) view.goal = null;
         view.yaw += dx * 0.0052;
-        view.pitch = THREE.MathUtils.clamp(view.pitch + dy * 0.0038, -0.12, 1.05);
-        view.dist = THREE.MathUtils.clamp(view.dist + zoom, 1.3, 6.5);
+        view.pitch = THREE.MathUtils.clamp(view.pitch + dy * 0.0038, cafe.firstPerson ? -1.2 : -0.12, cafe.firstPerson ? 1.25 : 1.05);
+        if (!cafe.firstPerson) view.dist = THREE.MathUtils.clamp(view.dist + zoom, 1.3, 6.5);
       }
       if (view.goal !== null) { view.yaw = dampAngle(view.yaw, view.goal, 2.4, dt); if (Math.abs(angleDelta(view.yaw, view.goal)) < 0.01) view.goal = null; }
-      else if (player.mode === 'walking' && player.speed > 0.5 && performance.now() - input.lastLook > 1400) {
+      else if (!cafe.firstPerson && player.mode === 'walking' && player.speed > 0.5 && performance.now() - input.lastLook > 1400) {
         // drift round behind the walker, but never swing if they walk towards the camera
         const d = angleDelta(view.yaw, player.heading);
         if (Math.abs(d) < 2.3) view.yaw += d * (1 - Math.exp(-dt * 0.75));
@@ -95,9 +121,9 @@ export function CameraRig() {
       target.set(player.x, player.y + THREE.MathUtils.lerp(1.38, 1.02, player.sit), player.z);
       const c = Math.cos(view.pitch);
       desired.set(target.x - Math.sin(view.yaw) * c * view.dist, target.y + Math.sin(view.pitch) * view.dist + 0.1, target.z - Math.cos(view.yaw) * c * view.dist);
-      const free = clearDistance(target, desired);
+      const room = clearDistance(target, desired);
       // pull in at once when blocked, ease back out when clear
-      r.dist = free < r.dist ? THREE.MathUtils.damp(r.dist, free, 22, dt) : THREE.MathUtils.damp(r.dist, free, 3.5, dt);
+      r.dist = room < r.dist ? THREE.MathUtils.damp(r.dist, room, 22, dt) : THREE.MathUtils.damp(r.dist, room, 3.5, dt);
       desired.sub(target).setLength(Math.max(0.55, r.dist)).add(target);
       look.copy(target);
 
@@ -108,8 +134,34 @@ export function CameraRig() {
         look.lerp(probe.set(gx + Math.sin(yaw) * 6, 1.32 + 0.05 - r.gazePitch * 6, -5.05 + Math.cos(yaw) * 6), e);
         fov = THREE.MathUtils.lerp(fov, portrait ? 62 : 44, e);
       }
-      const k = 1 - Math.exp(-dt * 16);
-      cam.position.lerp(desired, r.gaze > 0 ? 1 : k);
+      // through the visitor's own eyes
+      // changing view happens behind a blink, so you never see your own body from an odd place
+      const want = cafe.firstPerson ? 1 : 0, was = r.eyes;
+      if (r.eyes !== want && r.blink <= 0) r.blink = 1;
+      if (r.blink > 0) { r.blink = Math.max(0, r.blink - dt / 0.42); if (r.blink <= 0.5) r.eyes = want; if (blink.el) blink.el.style.opacity = String(Math.min(1, (1 - Math.abs(r.blink * 2 - 1)) * 1.8)); }
+      view.eyes = r.eyes === 1; view.gaze = r.gaze;
+      if (r.eyes > 0 && r.gaze < 1) {
+        const e = ease(r.eyes) * (1 - ease(r.gaze)), sit = ease(player.sit);
+        const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (hand.head.y > 0.5 && !calm) r.bob = THREE.MathUtils.damp(r.bob, THREE.MathUtils.clamp(hand.head.y - player.y - 1.53, -0.05, 0.05) * (1 - sit) * 0.45, 14, dt);
+        const seatLift = player.seat ? player.seat.h + 0.025 - 0.5 : 0;
+        const h = player.y + THREE.MathUtils.lerp(1.6 + r.bob, 1.29 + seatLift, sit), out = THREE.MathUtils.lerp(0.13, 0.15, sit);
+        const face = THREE.MathUtils.lerp(view.yaw, view.yaw + angleDelta(view.yaw, player.heading) * 0.7, sit), cp = Math.cos(view.pitch);
+        eye.set(player.x + Math.sin(face) * out, h, player.z + Math.cos(face) * out);
+        ahead.set(eye.x + Math.sin(view.yaw) * cp * 3, eye.y - Math.sin(view.pitch) * 3, eye.z + Math.cos(view.yaw) * cp * 3);
+        desired.lerp(eye, e); look.lerp(ahead, e);
+        fov = THREE.MathUtils.lerp(fov, portrait ? 74 : 62, e);
+      }
+      // lean in over a board game
+      r.lean = cafe.activity ? Math.min(1, r.lean + dt / 0.9) : Math.max(0, r.lean - dt / 0.7);
+      if (cafe.activity && cafe.seatId) Object.assign(r.board, places.get(cafe.seatId)!);
+      if (r.lean > 0) {
+        const e = ease(r.lean), short = !portrait && size.height < 480, p = onTable(r.board, 0, portrait ? 0.24 : 0.3), aim = onTable(r.board, 0, short ? 0.075 : 0);
+        desired.lerp(eye.set(p.x, r.board.y + (portrait ? 0.72 : short ? 0.56 : 0.5), p.z), e); look.lerp(ahead.set(aim.x, r.board.y, aim.z), e); // on a phone held sideways, keep the board above the caption
+        fov = THREE.MathUtils.lerp(fov, portrait ? 50 : 46, e);
+      }
+      const k = r.eyes === 1 || was !== r.eyes ? 1 : 1 - Math.exp(-dt * 16);
+      cam.position.lerp(desired, r.gaze > 0 || r.lean > 0 ? 1 : k);
       cam.lookAt(look);
     }
     if (Math.abs(cam.fov - fov) > 0.05) { cam.fov = fov; cam.updateProjectionMatrix(); }

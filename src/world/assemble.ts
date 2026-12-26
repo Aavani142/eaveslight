@@ -19,7 +19,7 @@ export function readLayout() {
     for (const c of p.piece.colliders ?? []) {
       const [dx, dz] = turn(c.x, c.z, r);
       if (c.type === 'circle') colliders.push({ type: 'circle', x: p.x + dx, z: p.z + dz, r: c.r, h: c.h + y });
-      else colliders.push({ type: 'box', x: p.x + dx, z: p.z + dz, hw: c.w / 2, hd: c.d / 2, rot: r, h: c.h + y });
+      else colliders.push({ type: 'box', x: p.x + dx, z: p.z + dz, hw: c.w / 2, hd: c.d / 2, rot: r, h: c.h + y, gate: c.gate });
     }
     (p.piece.seats ?? []).forEach((s, i) => {
       const [dx, dz] = turn(s.x, s.z, r);

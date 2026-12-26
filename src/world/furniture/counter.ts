@@ -1,7 +1,6 @@
 import type { Batch, Vec3 } from '../build/Batch';
 import { paint } from '../../config/brand';
 import type { Piece } from './types';
-import { cup } from './tables';
 import { trailing, pot } from './plants';
 
 /** Run of cabinet along local x. Front faces +z. */
@@ -97,6 +96,13 @@ function jar(b: Batch, pos: Vec3, r: number, h: number, fill: string) {
   b.cyl('wood', paint.oakPale, [r * 0.95, r * 0.95, 0.025], [pos[0], pos[1] + h + 0.01, pos[2]], { seg: 14 });
 }
 
+/** The staff gate, hinged at its door end. Local z runs from 0 back towards the desk. */
+export function gate(b: Batch) {
+  b.box('wood', paint.olive, [0.045, 0.75, 1.36], [0, 0.53, -0.68]);
+  for (let i = 0; i < 6; i++) b.box('wood', paint.oliveDeep, [0.06, 0.6, 0.02], [0, 0.53, -1.2 + i * 0.21], { bevel: 0.002 });
+  b.box('wood', paint.walnut, [0.09, 0.04, 1.4], [0, 0.925, -0.68]);
+}
+
 /**
  * Coffee bar, pastry return and reception desk as one continuous counter.
  * Built in room coordinates because it is fitted to the building.
@@ -107,7 +113,7 @@ export function counters(): Piece {
       { type: 'box', x: -6.23, z: -1.5, w: 0.86, d: 6.9, h: 1.08 },
       { type: 'box', x: -5.05, z: 1.75, w: 2.2, d: 0.62, h: 1.08 },
       { type: 'box', x: -4.2, z: 3.1, w: 0.7, d: 2.9, h: 1.08 },
-      { type: 'box', x: -4.2, z: 5.3, w: 0.1, d: 1.5, h: 0.95 },
+      { type: 'box', x: -4.2, z: 5.3, w: 0.1, d: 1.5, h: 0.95, gate: true },
       { type: 'box', x: -8.7, z: -1.7, w: 0.6, d: 8, h: 0.95 },
     ],
     steam: [[-6.36, 1.4, -0.98], [-6.36, 1.4, -0.55], [-8.6, 1.32, -2.6]],
@@ -120,16 +126,10 @@ export function counters(): Piece {
         b.cyl('brass', paint.brass, [0.018, 0.018, 6.4], [0, 0.2, 0.17], { rot: [0, 0, quarter], seg: 10 });
         for (let i = 0; i < 6; i++) b.cyl('brass', paint.brass, [0.012, 0.012, 0.16], [-3 + i * 1.2, 0.2, 0.1], { rot: [quarter, 0, 0], seg: 8 });
       });
-      // staff gate
-      b.box('wood', paint.olive, [0.045, 0.75, 1.36], [-4.2, 0.53, 5.27]);
-      for (let i = 0; i < 6; i++) b.box('wood', paint.oliveDeep, [0.06, 0.6, 0.02], [-4.2, 0.53, 4.75 + i * 0.21], { bevel: 0.002 });
-      b.box('wood', paint.walnut, [0.09, 0.04, 1.4], [-4.2, 0.925, 5.27]);
-
       // on the bar
       b.at([-6.36, 1.08, -0.75], quarter, () => espressoMachine(b));
       grinder(b, [-6.38, 1.08, 0.1]); grinder(b, [-6.38, 1.08, 0.42]);
       b.at([-5.2, 1.08, 1.8], Math.PI, () => pastryCase(b));
-      for (let i = 0; i < 3; i++) cup(b, [-6.02, 1.082, -3.7 + i * 0.95], i === 1 ? '#a9583c' : paint.cream);
       for (let s = 0; s < 3; s++) for (let i = 0; i < 5 - s; i++) b.lathe('ceramic', s % 2 ? '#c7a983' : paint.cream, [[0.02, 0], [0.037, 0.02], [0.04, 0.055], [0.035, 0.055], [0.02, 0.008]], [-6.42, 1.083 + i * 0.03, -1.75 - s * 0.11], { seg: 16 });
       // pour-over stand
       b.at([-6.35, 1.08, -2.6], quarter, () => {
@@ -194,7 +194,7 @@ export function counters(): Piece {
         b.lathe('ceramic', '#8c9a6a', [[0, 0], [0.06, 0], [0.085, 0.07], [0.05, 0.17], [0.065, 0.21]], [0, 0, 0], { seg: 22 });
         for (let i = 0; i < 16; i++) {
           const a = i * 2.4, r = 0.05 + b.rnd() * 0.13, h = 0.34 + b.rnd() * 0.2;
-          b.tube('leaf', paint.leaf, [[0, 0.18, 0], [Math.cos(a) * r * 0.5, h * 0.75, Math.sin(a) * r * 0.5], [Math.cos(a) * r, h, Math.sin(a) * r]], 0.0025, { steps: 5, seg: 4 });
+          b.tube('fabric', paint.leaf, [[0, 0.18, 0], [Math.cos(a) * r * 0.5, h * 0.75, Math.sin(a) * r * 0.5], [Math.cos(a) * r, h, Math.sin(a) * r]], 0.0025, { steps: 5, seg: 4 });
           const c = ['#c4715a', '#e6cfa6', '#7a2f3b', '#d59a5b'][i % 4];
           b.ball('paper', c, 0.03, [Math.cos(a) * r, h, Math.sin(a) * r], { seg: 8, scale: [1, 0.75, 1] });
           b.ball('paper', c, 0.02, [Math.cos(a) * r, h + 0.016, Math.sin(a) * r], { seg: 8 });
