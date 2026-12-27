@@ -5,41 +5,43 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build && vite build --ssr server/main.ts",
-    "start": "node dist-server/main.js",
+    "build": "tsc --noEmit && vite build",
+    "start": "npm run build:local && node supabase/serve.mjs",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "node scripts/test.mjs",
     "test:e2e": "vite build && node scripts/e2e.mjs",
-    "test:company": "npm run build && node scripts/e2e-company.mjs",
+    "test:company": "npm run build:local && node scripts/e2e-company.mjs",
     "screenshots": "vite build && node scripts/screenshots.mjs && node scripts/screenshots-visit.mjs",
     "screenshots:behind": "vite build && node scripts/behind-the-scenes.mjs",
-    "screenshots:company": "npm run build && node scripts/screenshots-company.mjs && node scripts/behind-company.mjs"
+    "screenshots:company": "npm run build:local && node scripts/screenshots-company.mjs && node scripts/behind-company.mjs",
+    "build:local": "tsc --noEmit && vite build --mode standin",
+    "build:live": "tsc --noEmit && vite build --mode live"
   },
   "dependencies": {
     "@fontsource/grenze": "^6.0.0",
     "@fontsource/grenze-gotisch": "^6.0.0",
     "@react-three/fiber": "^9.8.2",
     "@react-three/postprocessing": "^3.2.2",
-    "better-sqlite3": "^13.2.0",
+    "@supabase/supabase-js": "^2.121.0",
     "postprocessing": "^6.39.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "socket.io": "^4.8.4",
-    "socket.io-client": "^4.8.4",
     "three": "^0.187.0",
     "zustand": "^5.1.1"
   },
   "devDependencies": {
-    "@types/better-sqlite3": "^9.6.0",
+    "@electric-sql/pglite": "^0.6.4",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@types/three": "^0.187.0",
+    "@types/ws": "^8.18.2",
     "@vitejs/plugin-react": "^6.4.0",
     "playwright-core": "^1.66.1",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "ws": "^8.23.4"
   }
 }

@@ -90,13 +90,13 @@ export function LookEditor() {
 
 function Blocked() {
   const [list, setList] = useState<{ id: number; name: string; username: string }[] | null>(null), { error, run } = useTry();
-  const load = () => run(async () => setList((await api<{ blocks: NonNullable<typeof list> }>('GET', '/blocks')).blocks));
+  const load = () => run(async () => setList((await api<{ blocks: NonNullable<typeof list> }>('blocks')).blocks));
   useEffect(() => { void load(); }, []); // eslint-disable-line
   return <>{error && <p className="error">{error}</p>}{list?.length === 0 && <p className="hint">You have not blocked anyone.</p>}<ul className="plain-list">{list?.map((b) => <li key={b.id}>{b.name} <span className="hint">@{b.username}</span><button className="plain link" onClick={() => void run(async () => { await block(b.id, false); await load(); })}>Unblock</button></li>)}</ul></>;
 }
 function Password() {
   const [password, setPassword] = useState(''), [next, setNext] = useState(''), { error, setError, busy, run } = useTry();
-  const go = async (e: FormEvent) => { e.preventDefault(); const bad = passwordProblem(next); if (bad) { setError(bad); return; } if (await run(() => api('POST', '/password', { password, next }))) { setPassword(''); setNext(''); notify('Password changed. Other devices have been logged out.'); setError('Password changed. Other devices have been logged out.'); } };
+  const go = async (e: FormEvent) => { e.preventDefault(); const bad = passwordProblem(next); if (bad) { setError(bad); return; } if (await run(() => api('change_password', { password, next }))) { setPassword(''); setNext(''); notify('Password changed. Other devices have been logged out.'); setError('Password changed. Other devices have been logged out.'); } };
   return <form className="form" onSubmit={go}><Field label="Current password"><input type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} /></Field><Field label="New password"><input type="password" required autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} /></Field>{error && <p className="error" role="status">{error}</p>}<button className="prompt" disabled={busy}>Change password</button></form>;
 }
 function Goodbye() {
@@ -149,7 +149,7 @@ export function Rooms() {
   const { room, rooms, problem, me } = useNet(), { error, busy, run } = useTry(), [name, setName] = useState(''), [code, setCode] = useState('');
   useEffect(() => { useNet.setState({ problem: '' }); void refreshRooms().catch(() => undefined); }, []);
   const visit = (c: string) => run(async () => { if (!(await goTo(c))) throw new Error(useNet.getState().problem || 'That room could not be entered.'); });
-  const make = (e: FormEvent) => { e.preventDefault(); void run(async () => { await api('POST', '/rooms', { name }); setName(''); await refreshRooms(); }); };
+  const make = (e: FormEvent) => { e.preventDefault(); void run(async () => { await api('open_room', { name }); setName(''); await refreshRooms(); }); };
   const enter = (e: FormEvent) => { e.preventDefault(); const c = roomCode(code.trim()); void (c ? visit(c) : run(async () => { throw new Error('Room codes look like K7QM4X.'); })); };
   return (
     <Sheet label="Rooms" className="enamel">
@@ -158,8 +158,8 @@ export function Rooms() {
       {(!room || room.kind === 'private') && <button className="prompt" disabled={busy} onClick={() => void visit(HALL)}>Go to the front room</button>}
       <section className="own-rooms">
         <h3>Your own rooms</h3>
-        <p className="hint">The same café with only the people you invite. Up to twelve at once.</p>
-        <ul className="plain-list">{rooms.map((r) => <li key={r.code}><b>{r.name}</b> <span className="hint">{r.code}{r.count ? `, ${r.count} inside` : ''}</span>{r.code !== room?.code && <><button className="plain link" disabled={busy} onClick={() => void visit(r.code)}>Go in</button><button className="plain link" disabled={busy} onClick={() => { if (window.confirm(`Close “${r.name}” for good? Its link will stop working.`)) void run(async () => { await api('DELETE', `/rooms/${r.code}`); await refreshRooms(); }); }}>Close it</button></>}</li>)}</ul>
+        <p className="hint">The same café with only the people you invite. Up to six at once.</p>
+        <ul className="plain-list">{rooms.map((r) => <li key={r.code}><b>{r.name}</b> <span className="hint">{r.code}{r.count ? `, ${r.count} inside` : ''}</span>{r.code !== room?.code && <><button className="plain link" disabled={busy} onClick={() => void visit(r.code)}>Go in</button><button className="plain link" disabled={busy} onClick={() => { if (window.confirm(`Close “${r.name}” for good? Its link will stop working.`)) void run(async () => { await api('close_room', { code: r.code }); await refreshRooms(); }); }}>Close it</button></>}</li>)}</ul>
         <form className="inline" onSubmit={make}><input type="text" required maxLength={LIMITS.roomName} aria-label="Name for a new room" placeholder={`${me?.name ?? 'Your'}’s corner`} value={name} onChange={(e) => setName(e.target.value)} /><button className="prompt" disabled={busy}>Open a room</button></form>
       </section>
       <form className="inline" onSubmit={enter}><input type="text" required maxLength={8} aria-label="Room code" placeholder="Code from a friend" autoCapitalize="characters" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} /><button className="prompt" disabled={busy}>Join them</button></form>

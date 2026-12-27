@@ -14,7 +14,7 @@ const looks = {
   Sol: { ...plain, body: 'm', head: 'curls', fit: 'jumper', skin: 2, hair: 3, top: 4, bottom: 3 },
 };
 const small = { width: 640, height: 400 };
-const introduce = (v, p) => v.page.evaluate((p) => fetch('/api/me', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(p) }).then((r) => r.ok), p);
+const introduce = (v, p) => v.page.evaluate((p) => window.__cafe.ask('save_me', p).then((r) => r.ok), p);
 
 for (const name of process.argv[2] ? [process.argv[2]] : Object.keys(sets)) {
   const { width, height, dir, port } = sets[name], wide = name === 'wide'; mkdirSync(dir, { recursive: true });

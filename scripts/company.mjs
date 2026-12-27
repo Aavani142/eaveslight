@@ -1,21 +1,26 @@
-// Shared by the multi-visitor checks and screenshots: runs the real server with a throwaway database,
+// Shared by the multi-visitor checks and screenshots: runs the café with the local stand-in for Supabase and a throwaway database,
 // and gives every visitor a browser session of their own (separate cookies, storage and connection).
+// With CAFE_SITE=https://… the visitors go to that running site instead. Their accounts are real there: usernames end in the run's tag, printed at the start.
 import { fork } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 
+async function launch() {
+  const args = ['--enable-gpu', '--use-angle=d3d11', '--ignore-gpu-blocklist', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'];
+  return chromium.launch({ channel: 'chrome', headless: true, args }).catch(() => chromium.launch({ channel: 'msedge', headless: true, args }));
+}
+const site = process.env.CAFE_SITE?.replace(/\/*$/, '/'), tag = site ? `_${Date.now().toString(36).slice(-6)}` : '';
 export async function openHouse({ port = 5301 } = {}) {
+  if (site) { console.log(`      visiting ${site}, usernames end in ${tag}`); const browser = await launch(); return { guests: [], url: site, browser, serverLog: () => '', close: () => browser.close() }; }
   const dir = mkdtempSync(join(tmpdir(), 'eaveslight-'));
-  const server = fork('dist-server/main.js', [], { env: { ...process.env, PORT: String(port), EAVESLIGHT_DB: join(dir, 'test.db'), EAVESLIGHT_SIGNUPS: '50' }, silent: true });
+  const server = fork('supabase/serve.mjs', [], { env: { ...process.env, PORT: String(port), EAVESLIGHT_DB: join(dir, 'db') }, silent: true });
   let log = ''; server.stderr.on('data', (d) => { log += d; });
   await new Promise((ok, bad) => { server.stdout.on('data', (d) => String(d).includes('open at') && ok()); server.once('exit', (c) => bad(new Error(`The server stopped (${c}): ${log}`))); });
-  const args = ['--enable-gpu', '--use-angle=d3d11', '--ignore-gpu-blocklist', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'];
-  const browser = await chromium.launch({ channel: 'chrome', headless: true, args }).catch(() => chromium.launch({ channel: 'msedge', headless: true, args }));
-  const url = `http://localhost:${port}/`;
+  const browser = await launch(), url = `http://localhost:${port}/`;
   return {
-    guests: [], url, browser, dir, serverLog: () => log,
+    guests: [], server, url, browser, dir, serverLog: () => log,
     close: async () => { await browser.close(); await new Promise((r) => { server.removeAllListeners('exit'); server.once('exit', r); server.send('stop'); setTimeout(() => server.kill(), 4000).unref(); }); rmSync(dir, { recursive: true, force: true }); },
   };
 }
@@ -28,7 +33,7 @@ export async function visitor(house, name, { width = 1280, height = 720, quality
   const page = await context.newPage(), errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => { if ((m.type() === 'error' || /WebGL|shader/i.test(m.text())) && !/Clock/.test(m.text())) errors.push(`${m.type()}: ${m.text()}`); });
-  const v = { name, page, context, errors, username: name.toLowerCase().replace(/\W/g, '_') };
+  const v = { name, page, context, errors, username: name.toLowerCase().replace(/\W/g, '_') + tag };
   // one graphics card draws every window, so the others hold still while this one loads
   const hold = (how) => Promise.all(house.guests.filter((g) => g !== v && !g.page.isClosed()).map((g) => g.page.evaluate((h) => window.__cafe?.three.setFrameloop(h), how).catch(() => undefined)));
   v.open = async (q = room ? `&room=${room}` : '') => { await hold('never'); await page.goto(`${house.url}?debug&quality=${quality}${q}`); await page.waitForFunction(() => window.__cafe?.store.getState().phase === 'outside' && window.__cafe.net.getState().me !== undefined, null, { timeout: 60000 }).finally(() => hold('always')); };

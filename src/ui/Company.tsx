@@ -153,7 +153,7 @@ export function ProfileCard() {
         </div>
       </>}
       {card && report && (
-        <form onSubmit={(e) => { e.preventDefault(); if (reason) void api('POST', '/reports', { id, reason, detail }).then(() => { notify('Thank you. Your report has been kept for whoever runs this café.'); setReport(false); }, (x: Error) => setError(x.message)); }}>
+        <form onSubmit={(e) => { e.preventDefault(); if (reason) void api('report', { id, reason, detail }).then(() => { notify('Thank you. Your report has been kept for whoever runs this café.'); setReport(false); }, (x: Error) => setError(x.message)); }}>
           <fieldset><legend>What is wrong?</legend>{Object.entries(reasons).map(([k, l]) => <label key={k}><input type="radio" name="reason" checked={reason === k} onChange={() => setReason(k as Reason)} />{l}</label>)}</fieldset>
           <label className="field">Anything to add<textarea rows={2} maxLength={LIMITS.report} value={detail} onChange={(e) => setDetail(e.target.value)} /></label>
           <div className="card-do"><button className="prompt is-key" disabled={!reason}>Send report</button><button type="button" className="prompt" onClick={() => setReport(false)}>Go back</button></div>

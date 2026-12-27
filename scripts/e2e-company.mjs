@@ -1,4 +1,4 @@
-// The fourteen things two people must be able to do, checked with separate signed-in browsers and the real server.
+// The fourteen things two people must be able to do, checked with separate signed-in browsers, the real database code and real live channels.
 // node scripts/e2e-company.mjs [meet|rooms|safety|phone]   (no argument runs them in turn)
 import { openHouse, until, visitor } from './company.mjs';
 
@@ -67,6 +67,7 @@ async function meet() {
   await a.page.waitForFunction(() => window.__cafe.store.getState().phase === 'outside'); await a.enter(); check('10 A comes in again and B sees them', await until(b.page, (i) => !!window.__cafe.tracks.get(i), A));
 
   const mem = () => b.page.evaluate(() => Math.round(performance.memory.usedJSHeapSize / 1e6)); console.log(`      B's page is using ${await mem()} MB`);
+  a.errors = a.errors.filter((e) => !/ERR_INTERNET_DISCONNECTED/.test(e)); // it was, on purpose
   await done(h, a, b);
 }
 
@@ -118,20 +119,20 @@ async function safety() {
   await b.page.getByRole('button', { name: 'Block', exact: true }).click(); check('12 B blocks A', await seen(b.page.getByRole('button', { name: 'Unblock' }))); await b.page.getByRole('button', { name: 'Close', exact: true }).last().click();
   await a.page.keyboard.press('Escape'); await a.page.keyboard.press('Escape'); await a.face((await b.me()).x, (await b.me()).z); await seen(a.page.getByRole('button', { name: 'Ask Oren to talk' })); await a.page.keyboard.press('r');
   check('   A is turned down politely', await seen(a.page.getByText('Oren is keeping to themselves just now.'))); check('   B is not disturbed', !(await b.page.getByText('Mira would like to talk').isVisible()));
-  const tries = await a.page.evaluate(async (b) => [await window.__cafe.ask('write', { to: b, text: 'please' }), await window.__cafe.ask('say', { text: 'can everyone hear me?' })], B); await b.page.waitForTimeout(700);
-  check('   letters are refused, and B does not hear A in the room', !tries[0].ok && !(await b.page.evaluate(() => JSON.stringify(window.__cafe.net.getState().lines))).includes('can everyone')); check('   while others still do', await until(c.page, () => window.__cafe.net.getState().lines.some((l) => l.text.includes('can everyone'))));
+  const loud = `can everyone hear me? ${Date.now()}`, tries = await a.page.evaluate(async ([b, text]) => [await window.__cafe.ask('write', { to: b, text: 'please' }), await window.__cafe.ask('say', { text })], [B, loud]); await b.page.waitForTimeout(700);
+  check('   letters are refused, and B does not hear A in the room', !tries[0].ok && !(await b.page.evaluate(() => JSON.stringify(window.__cafe.net.getState().lines))).includes(loud)); check('   while others still do', await until(c.page, (t) => window.__cafe.net.getState().lines.some((l) => l.text === t), loud));
   await c.face((await a.me()).x, (await a.me()).z); await c.page.waitForTimeout(900);
   await c.page.locator('.tag button', { hasText: 'Mira' }).click(); await c.page.getByRole('button', { name: 'Report' }).click(); await c.page.getByText('Spam or advertising').click(); await c.page.getByRole('button', { name: 'Send report' }).click(); check('C can report someone', await seen(c.page.getByText('Your report has been kept')));
   await c.page.close();
 
   // refreshing the page
   await b.page.keyboard.press('Escape'); await b.page.getByRole('button', { name: 'You', exact: true }).click(); await b.page.getByRole('button', { name: 'Change your look' }).click(); await b.page.getByRole('tab', { name: 'Extras' }).click(); await b.page.getByText('Beret').click(); await b.page.getByRole('tab', { name: 'Face and hair' }).click(); await b.page.getByLabel('Teal').check({ force: true }); await b.page.getByRole('button', { name: 'Keep this look' }).click();
-  check('B changes clothes and A sees it at once', await until(a.page, (i) => { const l = window.__cafe.net.getState().people[i]?.look; return l?.hat === 'beret' && l.hair === 8; }, B)); const before = await b.page.evaluate(() => JSON.stringify(window.__cafe.net.getState().me.look));
-  await b.page.evaluate(() => localStorage.clear()); await b.open(); const after = await b.page.evaluate(() => [JSON.stringify(window.__cafe.net.getState().me?.look), JSON.stringify(window.__cafe.store.getState().look)]);
-  check('14 after a refresh, with nothing kept in the browser, the look is the same', before === after[0] && before === after[1], after[0]); check('   and A saw them leave, not freeze', await until(a.page, (i) => !window.__cafe.net.getState().people[i], B)); await b.enter(); check('   A sees the same look again', await until(a.page, ([i, l]) => JSON.stringify(window.__cafe.net.getState().people[i]?.look) === l, [B, before]));
+  check('B changes clothes and A sees it at once', await until(a.page, (i) => { const l = window.__cafe.net.getState().people[i]?.look; return l?.hat === 'beret' && l.hair === 8; }, B)); await until(b.page, () => window.__cafe.net.getState().me.look.hat === 'beret'); const before = await b.page.evaluate(() => JSON.stringify(window.__cafe.net.getState().me.look));
+  await b.page.evaluate(() => { for (const k of Object.keys(localStorage)) if (k !== 'eaveslight-session') localStorage.removeItem(k); }); await b.open(); const after = await b.page.evaluate(() => [JSON.stringify(window.__cafe.net.getState().me?.look), JSON.stringify(window.__cafe.store.getState().look)]);
+  check('14 after a refresh, with only the sign-in kept in the browser, the look is the same', before === after[0] && before === after[1], after[0]); check('   and A saw them leave, not freeze', await until(a.page, (i) => !window.__cafe.net.getState().people[i], B)); await b.enter(); check('   A sees the same look again', await until(a.page, ([i, l]) => JSON.stringify(window.__cafe.net.getState().people[i]?.look) === l, [B, before]));
   await b.page.getByRole('button', { name: 'You', exact: true }).click(); await b.page.getByRole('button', { name: /Log out/ }).click(); check('logging out leads back to the door', await seen(b.page.getByRole('button', { name: 'Log in' }), 8000));
-  await b.page.getByRole('button', { name: 'Log in' }).click(); await b.page.getByLabel('Username').fill('oren'); await b.page.getByLabel('Password').fill('not the password'); await b.page.getByRole('dialog').getByRole('button', { name: 'Log in' }).click(); check('a wrong password is refused', await seen(b.page.getByText('do not match'))); await b.page.getByLabel('Password').fill('a good long password'); await b.page.getByRole('dialog').getByRole('button', { name: 'Log in' }).click(); check('the right one is not', await seen(b.page.getByText('Welcome back, Oren.')));
-  b.errors = b.errors.filter((e) => !/401/.test(e)); await done(h, a, b);
+  await b.page.getByRole('button', { name: 'Log in' }).click(); await b.page.getByLabel('Username').fill(b.username); await b.page.getByLabel('Password').fill('not the password'); await b.page.getByRole('dialog').getByRole('button', { name: 'Log in' }).click(); check('a wrong password is refused', await seen(b.page.getByText('do not match'))); await b.page.getByLabel('Password').fill('a good long password'); await b.page.getByRole('dialog').getByRole('button', { name: 'Log in' }).click(); check('the right one is not', await seen(b.page.getByText('Welcome back, Oren.')));
+  await done(h, a, b);
 }
 
 async function phone() {
@@ -142,7 +143,7 @@ async function phone() {
   await a.enter(); const b = await visitor(h, 'Oren', size); await b.signUp(); await b.enter(); await b.walk(0.4, 1.4); await a.face((await b.me()).x, (await b.me()).z); await a.page.waitForTimeout(700); await a.page.screenshot({ path: '.shots/p3.png' });
   const [x, y] = await a.page.evaluate(() => { const c = window.__cafe, t = [...c.tracks.values()][0], v = c.three.camera.position.clone().set(t.x, 1.1, t.z).project(c.three.camera); return [(v.x * 0.5 + 0.5) * innerWidth, (-v.y * 0.5 + 0.5) * innerHeight]; });
   await a.page.touchscreen.tap(x, y); check('tapping a person opens their card', await seen(a.page.getByRole('complementary', { name: 'About Oren' }))); await a.page.waitForTimeout(400); await a.page.screenshot({ path: '.shots/p4.png' });
-  await a.page.getByRole('button', { name: 'Ask to talk' }).tap(); await b.page.keyboard.press('y'); check('a conversation opens on the phone', await seen(a.page.getByText('You, Oren'))); await say(b, 'Hello, you on the phone', 'Say something'); check('and messages arrive', await seen(a.page.locator('.log').getByText('Hello, you on the phone'))); await a.page.screenshot({ path: '.shots/p5.png' }); check('nothing spills off the side', !(await over()));
+  await a.page.getByRole('button', { name: 'Ask to talk' }).tap(); check('the other person is asked', await seen(b.page.getByText('Mira would like to talk with you.'))); await b.page.keyboard.press('y'); check('a conversation opens on the phone', await seen(a.page.getByText('You, Oren'))); await say(b, 'Hello, you on the phone', 'Say something'); check('and messages arrive', await seen(a.page.locator('.log').getByText('Hello, you on the phone'))); await a.page.screenshot({ path: '.shots/p5.png' }); check('nothing spills off the side', !(await over()));
   await done(h, a, b);
 }
 

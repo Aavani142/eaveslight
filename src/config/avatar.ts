@@ -1,5 +1,5 @@
 /**
- * What someone looks like. The browser draws it, the server checks it, and the database keeps it as JSON.
+ * What someone looks like. The browser draws it, and the database checks its shape and keeps it as JSON.
  * To add a style: put its files in public/people/parts, its colours in partColours.json, and a line here.
  */
 export type Body = 'f' | 'm';
@@ -35,7 +35,7 @@ export const necks: Style[] = [{ id: '', label: 'None' }, { id: 'scarf', label: 
 
 const has = (list: Style[], id: unknown) => list.some((s) => s.id === id);
 const within = (list: unknown[], n: unknown) => Number.isInteger(n) && (n as number) >= 0 && (n as number) < list.length;
-/** Is this exactly a look we can draw? Used by the server before anything is stored or sent on. */
+/** Is this exactly a look we can draw? Used before anyone else's look is drawn; the database checks its shape. */
 export function isLook(v: unknown): v is Look {
   if (!v || typeof v !== 'object') return false;
   const l = v as Look;

@@ -1,0 +1,32 @@
+-- Every chair in the café, from src/world/layout.ts. Made by seatsSql() in supabase/seats.ts.
+delete from cafe.places;
+delete from cafe.seats;
+insert into cafe.seats (id, x, z, rot) values
+  ('stool-0:0', -5.45, -4, -1.5708),
+  ('stool-1:0', -5.45, -3.05, -1.5708),
+  ('stool-2:0', -5.45, -2.1, -1.5708),
+  ('bench:0', -3.2, -5.6, 0),
+  ('bench:1', 0, -5.6, 0),
+  ('bench:2', 3, -5.6, 0),
+  ('window-chair-0:0', -3.2, -4.07, 3.1416),
+  ('window-chair-1:0', 0, -4.07, 3.1416),
+  ('window-chair-2:0', 3, -4.07, 3.1416),
+  ('communal-n-0:0', -1.1, -1.7, 0),
+  ('communal-s-0:0', -1.04, -0.1, 3.1416),
+  ('communal-n-1:0', 0, -1.7, 0),
+  ('communal-s-1:0', 0.06, -0.1, 3.1416),
+  ('communal-n-2:0', 1.1, -1.7, 0),
+  ('communal-s-2:0', 1.16, -0.1, 3.1416),
+  ('small-0-w:0', -2.66, 2.15, 1.5708),
+  ('small-0-e:0', -1.34, 2.2, -1.5708),
+  ('small-1-w:0', 1.84, 2.1, 1.5708),
+  ('small-1-n:0', 2.8887, 1.5365, -0.6),
+  ('small-2-w:0', 2.24, 4.85, 1.5708),
+  ('small-2-e:0', 3.56, 4.8, -1.5708),
+  ('desk-chair-0:0', 6.08, -4.84, 3.1416),
+  ('desk-chair-1:0', 7.42, -4.84, 3.1416),
+  ('reading-chair:0', 6.0546, 0.1834, 2.3),
+  ('sofa:0', 6.97, 5, 3.1416),
+  ('sofa:1', 6.13, 5, 3.1416),
+  ('hearth-chair-0:0', 5.1, 3.3, 1.5708),
+  ('hearth-chair-1:0', 6.6, 1.82, 0);

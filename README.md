@@ -11,17 +11,17 @@ Make an account, choose how you look, and you share the room with whoever else i
     npm install
     npm run dev
 
-Open the address it prints. For a production build: `npm run build`, then `npm start` (port 4173).
+Open the address it prints. There is nothing else to install: accounts and live rooms run on a small local stand-in for Supabase, with real Postgres inside. What it keeps is in `data/local-supabase`, which is never committed. `npm start` does the same with the built site, on port 4173.
 
-Both run the accounts and live rooms too; there is nothing else to install. Everything is kept in `data/eaveslight.db`, which is never committed. To back it up, stop the café and copy the `data` folder.
+**With two people:** open the café in two browsers (or one normal and one private window), make an account in each, and enter. On two devices on the same Wi-Fi, open the *Network* address that is printed. Windows may ask you to allow Node through the firewall.
 
-**With two people:** open the café in two browsers (or one normal and one private window), make an account in each, and enter. On two devices on the same Wi-Fi, open the *Network* address that is printed. Windows may ask you to allow Node through the firewall. For people elsewhere it has to be hosted: see `docs/milestone-2`.
+**On the internet** the site is static (Vercel, built with `npm run build:live`) and Supabase does the rest. See `docs/milestone-2` for setting it up.
 
 | Setting | |
 |---|---|
-| `PORT` | 4173 unless set |
-| `EAVESLIGHT_DB` | where the database file is |
-| `TRUST_PROXY=1` | only behind a proxy that sets `X-Forwarded-For` and `X-Forwarded-Proto`, such as a host's HTTPS |
+| `VITE_SUPABASE_URL`, `VITE_SUPABASE_KEY` | The Supabase project and its publishable key, read when the site is built. Without them a built site is a café for one, and `npm run dev` uses the stand-in |
+| `EAVESLIGHT_DB` | Another folder for the local database |
+| `PORT` | For `npm start` |
 
 | | |
 |---|---|
@@ -44,8 +44,8 @@ On a phone: left pad walks, drag looks, pinch zooms, buttons appear when somethi
     npm test                          room layout, collisions, game rules, and staff routes to every seat
     npm run test:e2e                  real keyboard, mouse and touch in Chrome or Edge
     npm run test:e2e -- seats         one group only: desktop, visit, seats or mobile
-    npm run test:company              several signed-in browsers against the real server: meeting, rooms, safety, phone
-    node scripts/load.mjs             a full room: frame rate and traffic
+    npm run test:company              several signed-in browsers against the local stand-in: meeting, rooms, safety, phone
+    node scripts/load.mjs             a full room: frame rate and number of live messages
     npm run screenshots               retakes everything in screenshots/milestone-1
     npm run screenshots:behind        retakes everything in screenshots/behind-the-scenes
     npm run screenshots:company       retakes everything in docs/milestone-2 (needs ffmpeg and ImageMagick)
@@ -68,8 +68,9 @@ Add `?quality=high`, `balanced` or `low` to the address to fix the quality level
 | `src/systems/service.ts`, `nav.ts` | Taking and bringing orders, and finding a way between the tables |
 | `src/games` | Rules for draughts and pairs |
 | `scripts/people` | How the people were converted from the original files (needs Blender) |
-| `server` | Accounts, database, live rooms. `rooms.ts` decides who is where and who may talk to whom; `db.ts` holds every query |
-| `src/net` | What browser and server say to each other (`protocol.ts`), the connection, and smoothing of other people's steps |
+| `supabase/migrations` | The database: accounts, live rooms, who may talk to whom. Browsers can call one function in it, `public.cafe`, and touch no tables |
+| `supabase/local.mjs` | The stand-in for Supabase used on this computer |
+| `src/net` | What browser and database say to each other (`protocol.ts`), the line to Supabase (`supabase.ts`), and smoothing of other people's steps |
 | `src/config/avatar.ts` | Every hairstyle, outfit, colour and accessory |
 | `src/character/Others.tsx` | Draws everyone else in the room |
 | `src/audio` | Synthesised sound |
@@ -86,7 +87,8 @@ Add `?quality=high`, `balanced` or `low` to the address to fix the quality level
 ### Where later milestones attach
 
 - More looks: add the files to `public/people/parts` and a line in `config/avatar.ts`; every head fits every outfit of the same build.
-- Something new to share: add it to `src/net/protocol.ts`, decide it in `server/rooms.ts`, show it from `src/net/useNet.ts`.
+- Something new to share: add it to `src/net/protocol.ts`, decide it in `cafe.handle` in a new migration, show it from `src/net/useNet.ts`.
 - What staff say: `config/talk.ts`. Answers are written in advance and matched to what is typed; nothing is sent anywhere.
 - More dishes: add a line in `config/menu.ts`.
+- Moving or adding chairs: put `seatsSql()` from `supabase/seats.ts` in a new migration. A test says when this is needed.
 - New things to use: add an entry in `systems/interactions.ts` and handle it in `useCafe.interact`.

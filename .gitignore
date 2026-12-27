@@ -3,7 +3,9 @@ dist
 *.log
 .shots
 dist-server
+dist-local
 data
 *.db
 *.db-*
 .env*
+supabase/.temp
