@@ -6,6 +6,7 @@ import { atSeat, useTable } from './state/useTable';
 import { listenToKeyboard } from './systems/input';
 import { blink } from './systems/view';
 import { useCafeAudio } from './audio/useCafeAudio';
+import { answerAsk, askToTalk, openChat, putAway, useNet } from './net/useNet';
 import { Welcome } from './ui/Welcome';
 import { Hud } from './ui/Hud';
 import { Panels } from './ui/Panels';
@@ -71,6 +72,14 @@ function Cafe({ onLost }: { onLost: () => void }) {
       if (code === 'KeyG') s.openPanel('games');
       const t = useTable.getState(), n = code === 'Digit1' ? 0 : code === 'Digit2' ? 1 : -1;
       if (n >= 0) { const it = atSeat(t.items, s.seatId).filter((i) => i.left > 0)[n]; if (it) t.taste(it.key); }
+    }
+    const n = useNet.getState();
+    if (n.room) {
+      if (code === 'KeyR' && n.close !== null) void askToTalk(n.close);
+      if (code === 'KeyC') { e.preventDefault(); openChat(n.chat ? null : n.talk ? 'near' : 'room'); }
+      if (code === 'KeyB') useNet.setState({ gestures: !n.gestures });
+      if (n.asks[0] && (code === 'KeyY' || code === 'KeyX')) { e.preventDefault(); void answerAsk(n.asks[0].from, code === 'KeyY'); }
+      if (code === 'Escape' && putAway()) return;
     }
     if (code === 'KeyE') { e.preventDefault(); s.interact(); }
     if (code === 'KeyF') s.toggleGaze();

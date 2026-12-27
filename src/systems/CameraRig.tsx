@@ -11,7 +11,7 @@ import { workers } from './staff';
 import type { StaffId } from '../config/people';
 import { player } from './player';
 import { solidAt } from './collision';
-import { angleDelta, blink, dampAngle, ease, view } from './view';
+import { angleDelta, blink, dampAngle, ease, mirror, view } from './view';
 
 const outsidePos = new THREE.Vector3(1.9, 1.6, 15.6), outsideLook = new THREE.Vector3(-2.1, 2.15, 6);
 const desired = new THREE.Vector3(), target = new THREE.Vector3(), look = new THREE.Vector3(), probe = new THREE.Vector3(), eye = new THREE.Vector3(), ahead = new THREE.Vector3();
@@ -30,7 +30,7 @@ function clearDistance(from: THREE.Vector3, to: THREE.Vector3) {
 export function CameraRig() {
   const { camera, gl } = useThree();
   const cam = camera as THREE.PerspectiveCamera;
-  const s = useRef({ t: 0, dist: 3, seat: null as string | null, gaze: 0, gazeYaw: 0, gazePitch: 0, px: 0, py: 0, phase: '', eyes: 0, blink: 0, talk: null as StaffId | null, lean: 0, service: 'free', person: true, bob: 0, board: { x: 0, y: 0, z: 0, rot: 0 } });
+  const s = useRef({ t: 0, dist: 3, seat: null as string | null, gaze: 0, gazeYaw: 0, gazePitch: 0, px: 0, py: 0, phase: '', eyes: 0, blink: 0, talk: null as StaffId | null, lean: 0, service: 'free', person: true, bob: 0, board: { x: 0, y: 0, z: 0, rot: 0 }, mirror: 0, turn: 0, near: 1 });
   useEffect(() => listenToPointer(gl.domElement), [gl]);
 
   useFrame(({ clock, pointer, size }, rawDt) => {
@@ -51,6 +51,25 @@ export function CameraRig() {
       if (cam.fov !== (view.override.fov ?? 48)) { cam.fov = view.override.fov ?? 48; cam.updateProjectionMatrix(); }
       return;
     }
+
+    // choosing what to wear: stand in front of yourself, to one side of the choices
+    const dressing = cafe.panel === 'look';
+    if (dressing) {
+      view.eyes = false; r.eyes = 0; if (blink.el) blink.el.style.opacity = '0';
+      const first = r.mirror === 0; r.mirror = 1;
+      r.turn = first ? mirror.turn : THREE.MathUtils.damp(r.turn, mirror.turn, 6, dt); r.near = first ? +mirror.near : THREE.MathUtils.damp(r.near, +mirror.near, 5, dt);
+      const lift = player.y + (player.seat ? player.sit * (player.seat.h + 0.025 - 0.5) : 0), yaw = player.heading + r.turn, wide = size.width / size.height, sheet = size.width <= 640; // on a phone the choices come up from below
+      target.set(player.x, lift + THREE.MathUtils.lerp(0.9, 1.56, r.near) - player.sit * THREE.MathUtils.lerp(0.2, 0.33, r.near), player.z);
+      const away = THREE.MathUtils.lerp(sheet ? 4.4 : portrait ? 4 : 3.1, sheet ? 1.75 : portrait ? 1.6 : 1.15, r.near);
+      desired.set(target.x + Math.sin(yaw) * away, target.y + 0.06, target.z + Math.cos(yaw) * away);
+      if (cafe.phase === 'inside') { const c = clearDistance(target, desired); if (c < away) desired.sub(target).setLength(Math.max(0.8, c)).add(target); }
+      cam.position.copy(desired); cam.lookAt(target);
+      const f = 40, h = Math.tan(THREE.MathUtils.degToRad(f / 2)) * desired.distanceTo(target);
+      if (sheet) cam.position.y -= h * 0.42; else cam.translateX(h * wide * (portrait ? 0.5 : 0.36));
+      if (cam.fov !== f) { cam.fov = f; cam.updateProjectionMatrix(); }
+      return;
+    }
+    if (r.mirror) { r.mirror = 0; r.eyes = 0; r.blink = 0; }
 
     if (cafe.phase !== 'inside') {
       r.eyes = r.lean = r.blink = view.gaze = 0; view.eyes = false; if (blink.el) blink.el.style.opacity = '0';

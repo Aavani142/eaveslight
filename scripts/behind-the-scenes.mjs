@@ -6,8 +6,8 @@ import { openCafe, waitPhase } from './browser.mjs';
 
 const root = 'screenshots/behind-the-scenes';
 const sets = {
-  wide: { width: 1920, height: 1080, dir: root, room: { pos: [1.9, 1.7, -1.9], look: [-4.2, 1.15, -4.7], fov: 52 }, above: { pos: [0, 15.5, 10.5], look: [0, 0, 0.5], fov: 42 } },
-  portrait: { width: 1080, height: 1350, dir: `${root}/instagram-4x5`, room: { pos: [1.5, 1.75, -1.6], look: [-3.4, 1.35, -5.2], fov: 62 }, above: { pos: [0, 21, 13], look: [0, 0, 0.3], fov: 46 } },
+  wide: { width: 1920, height: 1080, dir: root, room: { pos: [1.9, 1.7, -1.9], look: [-4.2, 1.15, -4.7], fov: 52 }, above: { pos: [0, 15.5, 10.5], look: [0, 0, 0.5], fov: 42 }, people: { pos: [0, 1.4, 5.3], look: [0, 0.98, 2.6], fov: 40 } },
+  portrait: { width: 1080, height: 1350, dir: `${root}/instagram-4x5`, room: { pos: [1.5, 1.75, -1.6], look: [-3.4, 1.35, -5.2], fov: 62 }, above: { pos: [0, 21, 13], look: [0, 0, 0.3], fov: 46 }, people: { pos: [0, 1.4, 5.3], look: [0, 0.98, 2.6], fov: 44 } },
 };
 
 /** Runs in the page. Each stage starts from the finished scene and is undone before the next. */
@@ -83,7 +83,10 @@ await page.evaluate(installStages);
 for (const [file, stage, camera] of [
   ['01-wireframe', 'wireframe', 'room'], ['02-plain-shapes', 'clay', 'room'], ['03-colour-with-the-lamps-off', 'lampsOff', 'room'],
   ['04-finished', null, 'room'], ['05-roof-off', 'roofOff', 'above'],
+  ['06-people-wireframe', 'wireframe', 'people'], ['07-people-plain', 'clay', 'people'], ['08-people-finished', null, 'people'],
 ].filter(([file]) => file.includes(only))) {
+  // Ava, a visitor and Josh, lined up on the open floor
+  if (camera === 'people') await page.evaluate(() => { const w = window.__cafe; Object.assign(w.player, { x: 0, z: 2.6, heading: 0 }); Object.assign(w.server, { x: -0.75, z: 2.6, heading: 0, face: 0 }); Object.assign(w.barista, { x: 0.75, z: 2.6, heading: 0, face: 0 }); });
   await page.evaluate((s) => { window.__stage.reset(); if (s) window.__stage[s](); }, stage);
   for (const name of which) {
     const { width, height, dir } = sets[name];

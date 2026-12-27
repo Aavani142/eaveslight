@@ -2,6 +2,7 @@ import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { interactions, interactionById } from '../systems/interactions';
+import { occupied } from '../net/link';
 import { player } from '../systems/player';
 import { promptAnchor } from '../systems/view';
 import { useCafe } from '../state/useCafe';
@@ -34,7 +35,7 @@ export function Markers() {
   useFrame(({ camera, size, clock }, dt) => {
     const s = useCafe.getState();
     const show = s.phase === 'inside' && !s.seatId && !s.panel && player.mode === 'walking';
-    const near = show ? interactions
+    const near = show ? interactions.filter((i) => !occupied.has(i.id))
       .map((i) => ({ i, d: Math.hypot(i.x - player.x, i.z - player.z) }))
       .filter((q) => (s.firstPerson ? q.d > 0.3 && q.d < 3.2 : q.d < 2.6) || q.i.id === s.near)
       .sort((a, b) => a.d - b.d).slice(0, POOL).map((q) => q.i.id) : [];

@@ -1,6 +1,6 @@
 The people in this folder and their movements are adapted from the Microsoft Rocketbox Avatar Library
 https://github.com/microsoft/Microsoft-Rocketbox
-Changes: converted to glTF, textures resized, aprons added for the staff, animations resampled.
+Changes: converted to glTF, textures resized, aprons added for the staff, animations resampled, heads and outfits split into parts with colour masks, gestures cut from longer recordings.
 
 MIT License
 

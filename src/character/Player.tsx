@@ -14,7 +14,7 @@ import { whoIsClose, type Worker } from '../systems/staff';
 import { angleDelta, dampAngle, ease, view } from '../systems/view';
 import { cafeAudio } from '../audio/engine';
 import { hand } from '../world/hand';
-import { useCast } from './useCast';
+import { useCast } from './cast';
 import type { Person } from './Person';
 
 const WALK = 1.6, BRISK = 2.7;
@@ -100,8 +100,9 @@ export function Player() {
     person.blend({ stand: (1 - r.walk) * (1 - sit), walk: r.walk * (1 - sit), lounge: sit }, dt, 14);
     person.root.position.set(player.x, player.y + (player.seat ? sit * (player.seat.h + 0.025 - RECORDED_SEAT) : 0), player.z);
     person.root.rotation.y = player.heading;
+    if (cafe.phase === 'outside') player.heading = cafe.panel === 'look' ? 0 : Math.PI;
     person.showHead(!view.eyes);
-    person.root.visible = !cafe.gazing && !(eyes && view.gaze > 0);
+    person.root.visible = cafe.panel === 'look' || (!cafe.gazing && !(eyes && view.gaze > 0));
     person.update(dt);
     // whatever is being sipped or eaten brings the hand with it
     if (hand.weight > 0) {

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { books } from '../config/books';
 import { atmospheres, timeOrder } from '../config/timeOfDay';
 import { cafeAudio } from '../audio/engine';
@@ -10,23 +10,8 @@ import { greet, reply, topics, type Moment } from '../config/talk';
 import { callServer, placeOrder } from '../systems/service';
 import { waiterOf, workers } from '../systems/staff';
 import { load, save } from '../state/saved';
-
-function Sheet({ label, className, children }: { label: string; className: string; children: ReactNode }) {
-  const close = useCafe((s) => s.openPanel);
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => { const d = ref.current!; if (!d.open) d.showModal(); }, []);
-  return (
-    <dialog ref={ref} className={`sheet ${className}`} aria-label={label}
-      onCancel={(e) => { e.preventDefault(); close(null); }}
-      onClick={(e) => { if (e.target === ref.current) close(null); }}>
-      <div className="sheet-body">{children}</div>
-    </dialog>
-  );
-}
-const Close = ({ children }: { children: ReactNode }) => {
-  const close = useCafe((s) => s.openPanel);
-  return <button className="plain close" onClick={() => close(null)}>{children}</button>;
-};
+import { Close, Sheet } from './Sheet';
+import { Account, LookEditor, Rooms, You } from './You';
 
 function Reception() {
   const { time, setTime, raining, setRaining } = useCafe();
@@ -233,8 +218,8 @@ function Sound() {
 function Help() {
   const touch = useCafe((s) => s.touch);
   const rows = touch
-    ? [['Walk', 'Left pad'], ['Look around', 'Drag anywhere else'], ['See yourself, or use your eyes', 'Button at the top'], ['Use something', 'Tap its button when you are close']]
-    : [['Walk', 'W A S D or arrow keys'], ['Walk faster', 'Hold Shift'], ['Look around', 'Click the room and move the mouse, or drag'], ['See yourself in the room', 'V, then scroll to zoom'], ['Use something, or stand up', 'E'], ['When seated: menu, notebook, games', 'Q, N, G'], ['Sip or bite', '1 and 2'], ['Talk to staff when they are near', 'T'], ['Look out from a window seat', 'F'], ['Mute or unmute', 'M']];
+    ? [['Walk', 'Left pad'], ['Look around', 'Drag anywhere else'], ['See yourself, or use your eyes', 'Button at the top'], ['Use something', 'Tap its button when you are close'], ['Meet someone', 'Tap them']]
+    : [['Walk', 'W A S D or arrow keys'], ['Walk faster', 'Hold Shift'], ['Look around', 'Click the room and move the mouse, or drag'], ['See yourself in the room', 'V, then scroll to zoom'], ['Use something, or stand up', 'E'], ['When seated: menu, notebook, games', 'Q, N, G'], ['Sip or bite', '1 and 2'], ['Talk to staff when they are near', 'T'], ['Look out from a window seat', 'F'], ['Mute or unmute', 'M'], ['Ask someone nearby to talk', 'R, or click them'], ['Chat, and gestures', 'C and B']];
   return (
     <Sheet label="Help" className="enamel narrow">
       <h2>Finding your way</h2>
@@ -255,5 +240,9 @@ export function Panels() {
   if (panel === 'talk') return <Talk />;
   if (panel === 'sound') return <Sound />;
   if (panel === 'help') return <Help />;
+  if (panel === 'account') return <Account />;
+  if (panel === 'look') return <LookEditor />;
+  if (panel === 'you') return <You />;
+  if (panel === 'rooms') return <Rooms />;
   return null;
 }

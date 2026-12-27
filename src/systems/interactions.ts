@@ -1,5 +1,6 @@
 import { spots } from '../world/layout';
 import { world } from '../world/simulation';
+import { occupied } from '../net/link';
 import type { Point } from './collision';
 
 export type InteractionKind = 'seat' | 'reception' | 'books' | 'stove' | 'record' | 'cat' | 'door';
@@ -33,6 +34,7 @@ export function pickInteraction(p: Point, heading: number): Interaction | null {
   const fx = Math.sin(heading), fz = Math.cos(heading);
   let best: Interaction | null = null, bestScore = Infinity;
   for (const it of interactions) {
+    if (it.kind === 'seat' && occupied.has(it.id)) continue;
     const dx = it.x - p.x, dz = it.z - p.z, d = Math.hypot(dx, dz);
     if (d > it.reach) continue;
     const facing = d > 0.05 ? (dx * fx + dz * fz) / d : 1;

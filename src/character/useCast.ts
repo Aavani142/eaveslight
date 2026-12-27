@@ -1,22 +1,26 @@
-import { create } from 'zustand';
-import { staff, visitorById } from '../config/people';
+import { staff } from '../config/people';
+import type { Look } from '../config/avatar';
 import { useCafe } from '../state/useCafe';
-import { loadPerson, type Person } from './Person';
-
-/** Everyone currently loaded. Filled before the doors open. */
-export const useCast = create<{ visitor: Person | null; server: Person | null; barista: Person | null }>(() => ({ visitor: null, server: null, barista: null }));
+import { useCast } from './cast';
+import { loadLook, loadPerson, sameParts } from './Person';
 
 export async function gatherCast() {
-  const [visitor, server, barista] = await Promise.all([loadPerson(visitorById(useCafe.getState().visitorId)), loadPerson(staff.server), loadPerson(staff.barista)]);
-  useCast.setState({ visitor, server, barista });
+  const look = useCafe.getState().look;
+  const [visitor, server, barista] = await Promise.all([loadLook(look), loadPerson(staff.server), loadPerson(staff.barista)]);
+  useCast.setState({ visitor, server, barista }); worn = look;
 }
 
-// swap the visitor when a different one is chosen; the old one stays until the new one is ready
-useCafe.subscribe((s, before) => {
-  if (s.visitorId === before.visitorId || !useCast.getState().visitor) return;
-  loadPerson(visitorById(s.visitorId)).then((p) => {
-    if (useCafe.getState().visitorId !== s.visitorId) return;
-    useCast.getState().visitor?.dispose();
-    useCast.setState({ visitor: p });
-  }, (e) => console.error('That visitor could not be loaded', e));
-});
+let worn: Look | null = null;
+/** Colours change at once; a new head or outfit is swapped in when it has arrived. */
+function change(look: Look) {
+  const { visitor } = useCast.getState();
+  if (!visitor || !worn || look === worn) return;
+  if (sameParts(look, worn)) { visitor.dress!(look); worn = look; return; }
+  loadLook(look).then((p) => {
+    const now = useCafe.getState().look;
+    if (!sameParts(now, look)) { p.dispose(); return; }
+    useCast.getState().visitor?.dispose(); p.dress!(now); worn = now; useCast.setState({ visitor: p });
+  }, (e) => console.error('Those clothes could not be loaded', e));
+}
+// nothing may be swapped while the shaders are still being prepared, so a look that arrives early waits for the doors to open
+useCafe.subscribe((s, before) => { if (s.phase !== 'loading' && (s.look !== before.look || before.phase === 'loading')) change(s.look); });

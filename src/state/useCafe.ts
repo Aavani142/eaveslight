@@ -5,11 +5,13 @@ import { seatById, world } from '../world/simulation';
 import { player, placeInside, placeOutside, PLAYER_RADIUS } from '../systems/player';
 import { findStandPoint } from '../systems/seating';
 import { clearInput } from '../systems/input';
-import { visitorById, type StaffId } from '../config/people';
+import { isLook, randomLook, type Look } from '../config/avatar';
+import type { StaffId } from '../config/people';
+import { link } from '../net/link';
 import { load, save } from './saved';
 
 export type Phase = 'loading' | 'outside' | 'entering' | 'inside' | 'leaving';
-export type Panel = 'reception' | 'books' | 'sound' | 'help' | 'menu' | 'notes' | 'games' | 'talk' | null;
+export type Panel = 'reception' | 'books' | 'sound' | 'help' | 'menu' | 'notes' | 'games' | 'talk' | 'account' | 'look' | 'you' | 'rooms' | null;
 /** What the visitor is doing at their table. */
 export type Activity = 'draughts' | 'pairs' | null;
 /** How far along an order is. */
@@ -28,7 +30,7 @@ interface CafeState {
   activity: Activity;
   /** true looks through the visitor's eyes, false follows from behind */
   firstPerson: boolean;
-  visitorId: string;
+  look: Look;
   service: Service;
   /** who is looking after the current order */
   waiter: StaffId;
@@ -45,6 +47,7 @@ interface CafeState {
   logAt: number;
   catAt: number;
   touch: boolean;
+  accountTab: 'new' | 'login';
 
   setPhase: (p: Phase) => void;
   enter: () => void;
@@ -54,7 +57,7 @@ interface CafeState {
   standUp: () => void;
   toggleGaze: () => void;
   toggleView: () => void;
-  setVisitor: (id: string) => void;
+  setLook: (l: Look) => void;
   setActivity: (a: Activity) => void;
   say: (who: string, text: string) => void;
   openPanel: (p: Panel) => void;
@@ -66,6 +69,8 @@ interface CafeState {
 }
 
 const LONG_AGO = -1e9;
+/** waiting to hear whether a chair is free */
+let sitting = false;
 
 export const useCafe = create<CafeState>((set, get) => ({
   phase: 'loading',
@@ -77,7 +82,7 @@ export const useCafe = create<CafeState>((set, get) => ({
   gazing: false,
   activity: null,
   firstPerson: load('firstPerson', true),
-  visitorId: visitorById(load('visitor', '')).id,
+  look: (() => { const l = load<unknown>('look', null); return isLook(l) ? l : randomLook(); })(),
   service: 'free',
   waiter: 'server',
   close: null,
@@ -90,9 +95,10 @@ export const useCafe = create<CafeState>((set, get) => ({
   logAt: LONG_AGO,
   catAt: LONG_AGO,
   touch: typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches,
+  accountTab: 'new',
 
   setPhase: (phase) => {
-    if (phase === 'inside') placeInside();
+    if (phase === 'inside') placeInside(link.at);
     if (phase === 'outside') placeOutside();
     set({ phase });
   },
@@ -104,7 +110,7 @@ export const useCafe = create<CafeState>((set, get) => ({
   },
   leave: () => {
     if (get().phase !== 'inside') return;
-    clearInput();
+    clearInput(); link.leave?.();
     set({ phase: 'leaving', panel: null, talkingTo: null, close: null, near: null, seatId: null, gazing: false, activity: null, said: null });
   },
   setNear: (near) => { if (near !== get().near) set({ near }); },
@@ -119,23 +125,27 @@ export const useCafe = create<CafeState>((set, get) => ({
     switch (it.kind) {
       case 'seat': {
         const seat = seatById.get(it.id)!;
-        const stand = findStandPoint(seat, PLAYER_RADIUS, world.colliders, player);
-        if (!stand) return;
-        player.seat = seat; player.stand = stand; player.mode = 'sitting-down';
-        set({ seatId: seat.id, near: null });
+        const sit = (stand: { x: number; z: number } | null) => {
+          if (!stand || get().phase !== 'inside' || player.mode !== 'walking') return;
+          player.seat = seat; player.stand = stand; player.mode = 'sitting-down';
+          set({ seatId: seat.id, near: null });
+        };
+        // in company, the server decides who gets the chair
+        if (!link.sit) sit(findStandPoint(seat, PLAYER_RADIUS, world.colliders, player));
+        else if (!sitting) { sitting = true; void link.sit(seat.id).then(sit).finally(() => { sitting = false; }); }
         break;
       }
       case 'reception': clearInput(); set({ panel: 'reception', bellAt: now }); break;
       case 'books': clearInput(); set({ panel: 'books' }); break;
       case 'stove': set({ logAt: now }); break;
       case 'cat': set({ catAt: now }); break;
-      case 'record': set({ musicOn: !s.musicOn }); break;
+      case 'record': set({ musicOn: !s.musicOn }); link.mood?.({ music: !s.musicOn }); break;
       case 'door': s.leave(); break;
     }
   },
   standUp: () => {
     if (!get().seatId || player.mode !== 'seated') return;
-    player.mode = 'standing-up';
+    player.mode = 'standing-up'; link.rise?.();
     set({ seatId: null, gazing: false, activity: null });
   },
   toggleGaze: () => {
@@ -143,13 +153,13 @@ export const useCafe = create<CafeState>((set, get) => ({
     if (s.seatId && seatById.get(s.seatId)?.zone === 'window') set({ gazing: !s.gazing });
   },
   toggleView: () => { const firstPerson = !get().firstPerson; save('firstPerson', firstPerson); set({ firstPerson }); },
-  setVisitor: (visitorId) => { save('visitor', visitorId); set({ visitorId }); },
+  setLook: (look) => { save('look', look); set({ look }); },
   setActivity: (activity) => { if (activity && !get().seatId) return; clearInput(); set({ activity, panel: null, gazing: false }); },
   say: (who, text) => set({ said: { who, text, at: performance.now() } }),
   openPanel: (panel) => { if (panel) clearInput(); set({ panel, talkingTo: null }); },
   talk: () => { const s = get(); if (!s.close || s.phase !== 'inside' || s.activity || s.gazing) return; clearInput(); set({ panel: 'talk', talkingTo: s.close, said: null }); },
-  setTime: (time) => set({ time }),
-  setRaining: (raining) => set({ raining }),
+  setTime: (time) => { set({ time }); link.mood?.({ time }); },
+  setRaining: (raining) => { set({ raining }); link.mood?.({ raining }); },
   setSound: (soundOn) => set({ soundOn }),
   setVolume: (c, v) => set({ volume: { ...get().volume, [c]: v } }),
 }));

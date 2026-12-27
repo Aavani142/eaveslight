@@ -112,7 +112,9 @@ async function desktop() {
 async function visit() {
   const c = await openCafe({ width: 1280, height: 720, port: 5204, query: '&quality=low' }), { page } = c;
   await waitPhase(page, 'outside');
-  await page.getByLabel('Black jacket').check({ force: true });
+  // without a server behind it the café still opens, for one
+  await page.getByRole('button', { name: 'Change your look' }).click(); await page.getByRole('tab', { name: 'Clothes' }).click(); await page.getByLabel('Mustard').first().check({ force: true });
+  check('the mirror changes what you wear', await page.evaluate(() => window.__cafe.store.getState().look.top === 6)); await page.getByRole('button', { name: 'Keep this look' }).click();
   await page.evaluate(() => window.__cafe.store.getState().setPhase('inside')); await settled(page); await page.waitForTimeout(1000);
   const spot = (x, z, yaw) => page.evaluate(([x, z, y]) => { const w = window.__cafe; Object.assign(w.player, { x, z, heading: y }); Object.assign(w.view, { yaw: y, pitch: 0.06, goal: null }); }, [x, z, yaw]);
 
@@ -193,8 +195,8 @@ async function visit() {
   check('Ava talks at reception, and knows your name too', await seen(page.getByRole('dialog', { name: 'Talking to Ava' }).getByText(/Mim/)));
   await page.keyboard.press('Escape');
   await page.reload(); await waitPhase(page, 'outside');
-  const kept = await page.evaluate(() => ({ who: window.__cafe.store.getState().visitorId, notes: JSON.parse(localStorage.getItem('eaveslight.notes'))[0].text }));
-  check('your notes and your character are remembered', kept.who === 'jacket' && kept.notes === 'Rain on the glass\nBuy pears', JSON.stringify(kept));
+  const kept = await page.evaluate(() => ({ who: window.__cafe.store.getState().look.top, notes: JSON.parse(localStorage.getItem('eaveslight.notes'))[0].text }));
+  check('your notes and your character are remembered', kept.who === 6 && kept.notes === 'Rain on the glass\nBuy pears', JSON.stringify(kept));
   finish(c);
 }
 

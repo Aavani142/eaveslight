@@ -11,6 +11,8 @@ import { seatById } from '../world/simulation';
 import { useCafe } from '../state/useCafe';
 import { useGames } from '../state/useGames';
 import { atSeat, useTable } from '../state/useTable';
+import { askToTalk, useNet } from '../net/useNet';
+import { Asks, Chat, Manners, ProfileCard, Tags } from './Company';
 import { Joystick } from './Joystick';
 
 function useNotice() {
@@ -19,7 +21,9 @@ function useNotice() {
   useEffect(() => { if (logAt > 0) setText('The log catches and the stove brightens.'); }, [logAt]);
   useEffect(() => { if (catAt > 0) setText('She stretches, purrs, and goes back to sleep.'); }, [catAt]);
   useEffect(() => { if (musicOn) setText(soundOn ? 'Side A: a slow piano waltz.' : 'The record is turning. Turn sound on to hear it.'); else setText(''); }, [musicOn]); // eslint-disable-line
-  useEffect(() => { if (!text) return; const t = setTimeout(() => setText(''), 4200); return () => clearTimeout(t); }, [text, bellAt, logAt, catAt]);
+  const news = useNet((s) => s.notice);
+  useEffect(() => { if (news) setText(news.text); }, [news]);
+  useEffect(() => { if (!text) return; const t = setTimeout(() => setText(''), 4200); return () => clearTimeout(t); }, [text, bellAt, logAt, catAt, news]);
   return text;
 }
 
@@ -90,10 +94,14 @@ export function Hud() {
   const it = near ? interactionById.get(near) : null;
   const label = it?.kind === 'record' && musicOn ? 'Lift the needle' : it?.label;
   const notice = useNotice(), hint = useMouseHint();
+  const { room, status, close: nearby, people } = useNet(), other = nearby === null ? null : people[nearby], company = !!room && !activity;
   return (
     <div className="hud" inert={!!panel}>
+      {company && <Tags />}
+      {room && <button className="room-name" onClick={() => openPanel('rooms')}>{room.name}<span>{status === 'lost' ? 'Finding the way back' : `${room.count} of ${room.capacity}`}</span></button>}
       <nav className="hud-menu" aria-label="Café controls">
         <button onClick={toggleView} aria-label={firstPerson ? 'See yourself in the room' : 'See through your own eyes'}>{firstPerson ? 'See yourself' : 'Use your eyes'}{!touch && <kbd>V</kbd>}</button>
+        {room && <button onClick={() => openPanel('you')}>You</button>}
         <button onClick={() => openPanel('menu')}>Menu</button>
         <button onClick={() => openPanel('sound')}>{soundOn ? 'Sound' : 'Sound off'}</button>
         <button onClick={() => openPanel('help')}>Help</button>
@@ -104,12 +112,15 @@ export function Hud() {
         {it && !seatId && !panel && !touch && <button className="prompt" onClick={interact}><kbd>E</kbd>{label}</button>}
       </div>
 
+      {company && <><Asks /><ProfileCard /><div className={`company ${seatId ? 'is-seated' : ''}`}><Chat /><Manners /></div></>}
+
       <div className={`hud-foot ${seatId ? 'is-seated' : ''}`}>
         <Speech />
         {activity ? <GameBar /> : <>
           <p className="notice" role="status">{notice || progress(staff[waiter].label)[service] || hint}</p>
           {seatId && <SeatBar />}
         </>}
+        {other && !activity && (other.presence === 'dnd' ? <p className="near-note">{other.name} does not want to be disturbed.</p> : <button className="prompt prompt-talk" onClick={() => void askToTalk(other.id)}>{!touch && <kbd>R</kbd>}Ask {other.name} to talk</button>)}
         {close && !seatId && !activity && <button className="prompt prompt-talk" onClick={talk}>{!touch && <kbd>T</kbd>}Talk to {staff[close].label}</button>}
         {touch && it && !seatId && !panel && <button className="prompt prompt-touch" onClick={interact}>{label}</button>}
       </div>

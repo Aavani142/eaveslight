@@ -26,7 +26,7 @@ export function clearInput() {
 export function listenToKeyboard(onKey: (code: string, e: KeyboardEvent) => void) {
   const down = (e: KeyboardEvent) => {
     const t = e.target as HTMLElement | null;
-    if (t?.tagName === 'TEXTAREA' || (t instanceof HTMLInputElement && t.type === 'text')) return; // writing is only writing
+    if (t?.tagName === 'TEXTAREA' || (t instanceof HTMLInputElement && !['checkbox', 'radio', 'range'].includes(t.type))) return; // writing is only writing
     if (t?.tagName === 'INPUT' && moveKeys.has(e.code)) return; // sliders keep their arrow keys
     if (moveKeys.has(e.code)) { input.keys.add(e.code); if (e.code.startsWith('Arrow')) e.preventDefault(); }
     if (!e.repeat) onKey(e.code, e);
@@ -42,6 +42,8 @@ export function listenToKeyboard(onKey: (code: string, e: KeyboardEvent) => void
   };
 }
 
+/** Called with a click or tap on the room; answers true if it landed on somebody. */
+export const tap: { on: ((x: number, y: number) => boolean) | null } = { on: null };
 /** Set by the camera: whether a click may capture the mouse, which only makes sense in first person. */
 export const mouseLook = { allowed: false };
 export const releaseMouse = () => { if (document.pointerLockElement) document.exitPointerLock(); };
@@ -73,6 +75,7 @@ export function listenToPointer(el: HTMLElement) {
   };
   const up = (e: PointerEvent) => {
     active.delete(e.pointerId);
+    if (e.type === 'pointerup' && e.button === 0 && moved < 5) { const l = !!document.pointerLockElement; if (tap.on?.(l ? innerWidth / 2 : e.clientX, l ? innerHeight / 2 : e.clientY)) return; }
     if (e.type === 'pointerup' && e.pointerType === 'mouse' && e.button === 0 && moved < 5 && mouseLook.allowed && !document.pointerLockElement) void Promise.resolve(el.requestPointerLock()).catch(() => undefined);
   };
   const wheel = (e: WheelEvent) => { e.preventDefault(); input.zoom += Math.sign(e.deltaY) * Math.min(1, Math.abs(e.deltaY) / 100) * 0.45; };

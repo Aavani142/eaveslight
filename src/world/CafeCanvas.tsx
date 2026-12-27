@@ -14,6 +14,7 @@ import { Grade } from './effects/Grade';
 import { Lighting } from './Lighting';
 import { Markers } from './Markers';
 import { Player, Staff } from '../character/Player';
+import { Others } from '../character/Others';
 import { TableThings } from './TableThings';
 import { CameraRig } from '../systems/CameraRig';
 import { initialQuality, qualityLocked, tiers, type Quality } from '../systems/quality';
@@ -53,7 +54,10 @@ function Warmup({ onReady }: { onReady: () => void }) {
     gl.setRenderTarget(target);
     const done = gl.compileAsync(scene, camera);
     gl.setRenderTarget(null);
-    void done.catch(() => undefined).then(() => { target.dispose(); if (live) onReady(); });
+    // some drivers never report back while another café window keeps them busy, so do not wait for ever
+    gl.getContext().flush();
+    const enough = new Promise((r) => setTimeout(r, 9000));
+    void Promise.race([done, enough]).catch(() => undefined).then(() => { target.dispose(); if (live) onReady(); });
     return () => { live = false; };
   }, [gl, scene, camera, onReady]);
   return null;
@@ -112,6 +116,7 @@ export default memo(function CafeCanvas({ onLost }: { onLost: () => void }) {
         <Weather />
         <Player />
         <Staff />
+        <Others />
         <TableThings />
         <Lighting quality={quality} />
       </MaterialsProvider>

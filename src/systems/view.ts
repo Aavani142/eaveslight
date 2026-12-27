@@ -13,6 +13,9 @@ export const view = {
   override: null as null | { pos: [number, number, number]; look: [number, number, number]; fov?: number },
 };
 
+/** How you see yourself while choosing clothes: which way you have turned, and close up or full length. */
+export const mirror = { turn: 0, near: true };
+
 /** The on-screen label that floats beside whatever is in reach. */
 export const promptAnchor: { el: HTMLElement | null } = { el: null };
 
