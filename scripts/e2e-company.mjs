@@ -105,7 +105,7 @@ async function safety() {
   const a = await visitor(h, 'Mira', size); await a.signUp(); const b = await visitor(h, 'Oren', size); await b.signUp(); await a.enter(); await b.enter();
   const A = await a.id(), B = await b.id();
   await b.walk(0.6, 1.7); await b.face((await a.me()).x, (await a.me()).z); await a.face((await b.me()).x, (await b.me()).z);
-  check('A can ask B while all is well', await seen(a.page.getByRole('button', { name: 'Ask Oren to talk' }))); await a.page.keyboard.press('r'); await seen(b.page.getByText('Mira would like to talk')); await b.page.keyboard.press('y'); await seen(a.page.getByText('You, Oren')); await a.page.getByRole('button', { name: 'Leave' }).click(); await a.page.waitForTimeout(400);
+  check('A can ask B while all is well', await seen(a.page.getByRole('button', { name: 'Ask Oren to talk' }))); await a.page.keyboard.press('r'); await seen(b.page.getByText('Mira would like to talk')); await b.page.keyboard.press('y'); await seen(a.page.getByText('You, Oren')); await a.page.getByRole('button', { name: 'Leave' }).click(); await until(a.page, () => window.__cafe.net.getState().talk === null); await a.page.waitForTimeout(400);
   // private letters
   await a.page.keyboard.press('c'); await a.page.getByRole('tab', { name: 'Letters' }).click(); await a.page.locator('.threads').getByRole('button', { name: /Oren/ }).click(); await say(a, 'The key is under the blue pot', 'Write to Oren');
   check('A writes B a private letter', await seen(a.page.locator('.log').getByText('The key is under the blue pot'))); check('B is told, with an unread mark', await seen(b.page.getByLabel(/1 unread/).first()));

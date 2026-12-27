@@ -10,7 +10,7 @@ Two people on two devices can be in the same café, see each other, sit together
 | `behind-the-scenes` | How a visitor is put together, eight people from one wardrobe, and the test of a full room |
 | `recording` | 37 seconds of two signed-in browsers side by side, and a tall version |
 
-Everyone in the screenshots and the recording is a separate signed-in browser session, driven by a script. The café never invents visitors. In `03-testing-a-full-room` the people named "Test" are eleven connections made by a script to measure speed. The pictures were taken when a room held twelve and the café had its own server; it now runs on Supabase and a room holds six.
+Everyone in the screenshots and the recording is a separate signed-in browser session, driven by a script. The café never invents visitors. In `03-testing-a-full-room` the people named "Test" are five connections made by a script to measure speed. The recording and the first two behind-the-scenes pictures are from before the café moved to Supabase.
 
 ## How it works
 
